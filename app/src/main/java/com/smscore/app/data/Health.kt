@@ -64,8 +64,10 @@ class Health(context: Context) {
 
     fun simKey(subId: Int) = if (subId < 0) "received_sim_unknown" else "received_sim_$subId"
 
-    fun allPerSim(): Map<String, Int> = p.all.filterKeys { it.startsWith("received_sim_") }
-        .mapValues { (it.value as? Int) ?: 0 }
+    /** Per-SIM counters: received_sim_X, sent_sim_X, send_failed_sim_X (X = subscription id). */
+    fun allPerSim(): Map<String, Int> = p.all
+        .filterKeys { it.startsWith("received_sim_") || it.startsWith("sent_sim_") || it.startsWith("send_failed_sim_") }
+        .mapValues { (it.value as? Int) ?: 0 }.toSortedMap()
 
     companion object {
         private const val FILE = "health"

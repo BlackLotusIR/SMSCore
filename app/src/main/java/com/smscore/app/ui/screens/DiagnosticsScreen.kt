@@ -159,7 +159,7 @@ fun DiagnosticsScreen(nav: NavController) {
             SectionHeader(stringResource(R.string.settings_sims))
             if (x.sims.isEmpty()) Line(stringResource(R.string.err_no_sim), "")
             x.sims.forEach { Line(it, "") }
-            x.perSim.forEach { (k, v) -> Line(k.removePrefix("received_sim_").let { if (it == "unknown") stringResource(R.string.diag_sim_unknown) else stringResource(R.string.diag_sim_id, it) }, "$v") }
+            x.perSim.forEach { (k, v) -> Line(k.replace('_', ' '), "$v") }
 
             SectionHeader(stringResource(R.string.diag_recovery))
             Line(stringResource(R.string.diag_pending_sms), "${x.pendingSms}")

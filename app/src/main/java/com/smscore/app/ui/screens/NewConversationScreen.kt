@@ -59,6 +59,7 @@ import com.smscore.app.data.SimCard
 import com.smscore.app.sms.SendResult
 import com.smscore.app.ui.Routes
 import com.smscore.app.ui.components.Avatar
+import com.smscore.app.ui.components.SimBadge
 import com.smscore.app.ui.components.app
 import com.smscore.app.ui.components.live
 import com.smscore.guard.TextNormalizer
@@ -119,9 +120,12 @@ fun NewConversationScreen(nav: NavController, initialTo: List<String>, initialBo
             Surface(tonalElevation = 2.dp) {
                 Row(Modifier.navigationBarsPadding().imePadding().padding(8.dp), verticalAlignment = Alignment.Bottom) {
                     if (sims.size > 1) Column {
-                        TextButton({ simMenu = true }) { Text(sims.firstOrNull { it.subscriptionId == sub }?.shortLabel ?: stringResource(R.string.sim_choose)) }
+                        TextButton({ simMenu = true }) {
+                            val cur = sims.firstOrNull { it.subscriptionId == sub }
+                            if (cur != null) { SimBadge(cur, height = 18.dp); Text("  " + cur.label) } else Text(stringResource(R.string.sim_choose))
+                        }
                         DropdownMenu(simMenu, { simMenu = false }) {
-                            sims.forEach { s -> DropdownMenuItem(text = { Text("${s.shortLabel} · ${s.label}") }, onClick = { simMenu = false; sub = s.subscriptionId }) }
+                            sims.forEach { s -> DropdownMenuItem(leadingIcon = { SimBadge(s, height = 18.dp) }, text = { Text(s.label) }, onClick = { simMenu = false; sub = s.subscriptionId }) }
                         }
                     }
                     OutlinedTextField(body, { body = it }, Modifier.weight(1f), placeholder = { Text(stringResource(R.string.compose_hint)) }, shape = RoundedCornerShape(24.dp))

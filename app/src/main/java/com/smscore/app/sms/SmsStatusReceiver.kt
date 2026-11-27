@@ -34,6 +34,11 @@ class SmsStatusReceiver : BroadcastReceiver() {
                     } else {
                         app.sms.markFailed(uri, state.lastError)
                         app.health.count(if (state.sent > 0) "send_partial_failed" else "send_failed")
+                        // Reason only (SIM slot + platform result code), never text or number.
+                        val sub = app.sms.sms(android.content.ContentUris.parseId(uri))?.subscriptionId ?: -1
+                        val slot = app.sms.simCards().firstOrNull { it.subscriptionId == sub }?.let { "SIM ${it.slotIndex + 1}" } ?: "SIM id $sub"
+                        app.health.count("send_failed_sim_" + (if (sub < 0) "unknown" else "$sub"))
+                        app.health.error("send_failed", "$slot ${resultName(rc)} (error code $errorCode)")
                         app.notifications.showSendFailed(app.sms.sms(android.content.ContentUris.parseId(uri))?.threadId ?: -1L)
                     }
                 }
@@ -55,6 +60,32 @@ class SmsStatusReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        /** Readable names for SmsManager send results (no content). */
+        fun resultName(rc: Int): String = when (rc) {
+            android.telephony.SmsManager.RESULT_ERROR_GENERIC_FAILURE -> "GENERIC_FAILURE"
+            android.telephony.SmsManager.RESULT_ERROR_RADIO_OFF -> "RADIO_OFF"
+            android.telephony.SmsManager.RESULT_ERROR_NULL_PDU -> "NULL_PDU"
+            android.telephony.SmsManager.RESULT_ERROR_NO_SERVICE -> "NO_SERVICE"
+            android.telephony.SmsManager.RESULT_ERROR_LIMIT_EXCEEDED -> "LIMIT_EXCEEDED"
+            android.telephony.SmsManager.RESULT_ERROR_FDN_CHECK_FAILURE -> "FDN_CHECK_FAILURE"
+            android.telephony.SmsManager.RESULT_ERROR_SHORT_CODE_NOT_ALLOWED -> "SHORT_CODE_NOT_ALLOWED"
+            android.telephony.SmsManager.RESULT_ERROR_SHORT_CODE_NEVER_ALLOWED -> "SHORT_CODE_NEVER_ALLOWED"
+            android.telephony.SmsManager.RESULT_RADIO_NOT_AVAILABLE -> "RADIO_NOT_AVAILABLE"
+            android.telephony.SmsManager.RESULT_NETWORK_REJECT -> "NETWORK_REJECT"
+            android.telephony.SmsManager.RESULT_INVALID_SMSC_ADDRESS -> "INVALID_SMSC_ADDRESS"
+            android.telephony.SmsManager.RESULT_NETWORK_ERROR -> "NETWORK_ERROR"
+            android.telephony.SmsManager.RESULT_INVALID_STATE -> "INVALID_STATE"
+            android.telephony.SmsManager.RESULT_NO_DEFAULT_SMS_APP -> "NO_DEFAULT_SMS_APP"
+            android.telephony.SmsManager.RESULT_RIL_SMS_SEND_FAIL_RETRY -> "RIL_SEND_FAIL_RETRY"
+            android.telephony.SmsManager.RESULT_RIL_NETWORK_REJECT -> "RIL_NETWORK_REJECT"
+            android.telephony.SmsManager.RESULT_RIL_INVALID_SMSC_ADDRESS -> "RIL_INVALID_SMSC_ADDRESS"
+            android.telephony.SmsManager.RESULT_RIL_SIM_ABSENT -> "RIL_SIM_ABSENT"
+            android.telephony.SmsManager.RESULT_RIL_MODEM_ERR -> "RIL_MODEM_ERROR"
+            android.telephony.SmsManager.RESULT_RIL_NETWORK_ERR -> "RIL_NETWORK_ERROR"
+            android.telephony.SmsManager.RESULT_RIL_RADIO_NOT_AVAILABLE -> "RIL_RADIO_NOT_AVAILABLE"
+            else -> "result $rc"
+        }
+
         const val ACTION_SENT = "com.smscore.app.SMS_SENT"
         const val ACTION_DELIVERED = "com.smscore.app.SMS_DELIVERED"
         const val EXTRA_URI = "uri"

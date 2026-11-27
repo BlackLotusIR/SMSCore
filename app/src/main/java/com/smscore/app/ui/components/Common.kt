@@ -142,3 +142,42 @@ fun Chip(text: String, color: Color = MaterialTheme.colorScheme.secondaryContain
         Text(text, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
     }
 }
+
+/** Small SIM-card outline with the top-right corner cut, like a physical SIM. */
+private val SimCardShape = androidx.compose.foundation.shape.GenericShape { size, _ ->
+    val cut = size.width * 0.32f
+    moveTo(0f, 0f)
+    lineTo(size.width - cut, 0f)
+    lineTo(size.width, cut)
+    lineTo(size.width, size.height)
+    lineTo(0f, size.height)
+    close()
+}
+
+/** Fallback SIM colors when the platform reports none (slot 1 teal, slot 2 orange). */
+private val SimFallbackColors = listOf(Color(0xFF14866A), Color(0xFFE07A1F), Color(0xFF5B45D8), Color(0xFFC2185B))
+
+fun simColor(sim: com.smscore.app.data.SimCard): Color {
+    val tint = sim.color
+    return if (tint != 0 && (tint ushr 24) != 0) Color(tint) else SimFallbackColors[sim.slotIndex.coerceAtLeast(0) % SimFallbackColors.size]
+}
+
+/**
+ * Compact SIM indicator in the style of stock messengers: a tiny SIM card in the
+ * SIM's color with its slot number (1 or 2). [height] sets the size.
+ */
+@Composable
+fun SimBadge(sim: com.smscore.app.data.SimCard, height: Dp = 14.dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(width = height * 0.8f, height = height).clip(SimCardShape).background(simColor(sim)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "${sim.slotIndex + 1}",
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            fontSize = (height.value * 0.62f).sp,
+            lineHeight = (height.value * 0.62f).sp,
+        )
+    }
+}

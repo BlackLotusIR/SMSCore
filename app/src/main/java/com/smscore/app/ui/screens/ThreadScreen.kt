@@ -71,7 +71,7 @@ import com.smscore.app.data.SimCard
 import com.smscore.app.sms.SendResult
 import com.smscore.app.ui.Routes
 import com.smscore.app.ui.components.Avatar
-import com.smscore.app.ui.components.Chip
+import com.smscore.app.ui.components.SimBadge
 import com.smscore.app.ui.components.app
 import com.smscore.app.ui.components.fullTime
 import com.smscore.app.ui.components.live
@@ -199,7 +199,7 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
         ) {
             items(visible.asReversed(), key = { it.key }) { m ->
                 Bubble(
-                    m, simLabel = if (multiSim) sims.firstOrNull { it.subscriptionId == m.subscriptionId }?.shortLabel else null,
+                    m, sim = if (multiSim) sims.firstOrNull { it.subscriptionId == m.subscriptionId } else null,
                     onLongClick = { actionsFor = m },
                     onRetry = { retryFor = m },
                     onRestore = { app.appScope.launch { app.db.release(listOf(m.id)); app.health.count("restored") } },
@@ -340,7 +340,7 @@ fun statusText(ctx: android.content.Context, m: Message): String = when (m.deliv
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Bubble(m: Message, simLabel: String?, onLongClick: () -> Unit, onRetry: () -> Unit, onRestore: () -> Unit) {
+private fun Bubble(m: Message, sim: SimCard?, onLongClick: () -> Unit, onRetry: () -> Unit, onRestore: () -> Unit) {
     val ctx = LocalContext.current
     val incoming = m.box.isIncoming
     val failed = m.delivery == DeliveryStatus.FAILED || m.delivery == DeliveryStatus.UNKNOWN
@@ -366,14 +366,15 @@ private fun Bubble(m: Message, simLabel: String?, onLongClick: () -> Unit, onRet
                 else if (m.isMms && m.parts.none { it.contentType.startsWith("image/") }) Text(stringResource(R.string.label_attachment), style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (simLabel != null) Chip(simLabel)
+        Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
             val status = statusText(ctx, m)
             Text(
                 shortTime(ctx, m.date) + if (status.isNotEmpty()) " · $status" else "",
                 style = MaterialTheme.typography.labelSmall,
                 color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // Samsung-style: a tiny SIM icon with the slot number, next to the time.
+            if (sim != null) SimBadge(sim, height = 13.dp)
             if (failed) TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
             if (m.quarantined) TextButton(onClick = onRestore) { Text(stringResource(R.string.action_not_spam)) }
         }
@@ -406,13 +407,19 @@ private fun Composer(
             Row(verticalAlignment = Alignment.Bottom) {
                 if (multiSim) {
                     Column {
-                        TextButton(onClick = { simMenu = true }) {
-                            Text(sims.firstOrNull { it.subscriptionId == sub }?.shortLabel ?: stringResource(R.string.sim_choose))
+                        val current = sims.firstOrNull { it.subscriptionId == sub }
+                        TextButton(onClick = { simMenu = true }, modifier = Modifier.heightIn(min = 52.dp)) {
+                            if (current != null) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                SimBadge(current, height = 22.dp)
+                                Text(current.label, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 64.dp))
+                            } else Text(stringResource(R.string.sim_choose))
                         }
                         DropdownMenu(simMenu, { simMenu = false }) {
                             sims.forEach { s ->
                                 DropdownMenuItem(
-                                    text = { Text("${s.shortLabel} · ${s.label}" + if (s.isEmbedded) " (eSIM)" else "") },
+                                    leadingIcon = { SimBadge(s, height = 18.dp) },
+                                    text = { Text(s.label + if (s.isEmbedded) " (eSIM)" else "") },
                                     onClick = { simMenu = false; onSub(s.subscriptionId) },
                                 )
                             }

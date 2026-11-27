@@ -105,6 +105,7 @@ class SmsSender(
             if (parts.size == 1) mgr.sendTextMessage(address, null, body, sent[0], delivered.firstOrNull())
             else mgr.sendMultipartTextMessage(address, null, parts, sent, if (wantDelivery) delivered else null)
             health.count("send_requested")
+            health.count("sent_sim_$sub")
             true
         } catch (e: Exception) {
             sms.markFailed(uri, -1)

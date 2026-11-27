@@ -4,7 +4,7 @@ A native Android SMS messenger (Kotlin, Jetpack Compose) that can replace Samsun
 
 > **Status: V0.3 lab build.** Not for everyday use yet. Test on a spare phone or with non-essential SIMs only. See [Known limitations](#known-limitations).
 
-- Package: `com.smscore.app` · versionName `0.3` · versionCode `3`
+- Package: `com.smscore.app` · versionName `0.3.1` · versionCode `4`
 - Android 10+ (minSdk 29), compile/target SDK 35
 - No `INTERNET` permission, no ads, no telemetry, no cloud processing
 

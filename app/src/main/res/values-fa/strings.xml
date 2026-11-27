@@ -91,8 +91,6 @@
     <string name="diag_notifications">اعلان‌ها مجاز</string>
     <string name="diag_last_activity">آخرین فعالیت</string>
     <string name="diag_last_error">آخرین خطا</string>
-    <string name="diag_sim_unknown">دریافتی، سیم‌کارت نامشخص</string>
-    <string name="diag_sim_id">دریافتی روی سیم‌کارت با شناسه %1$s</string>
     <string name="diag_recovery">دفترچه بازیابی</string>
     <string name="diag_pending_sms">پیامک‌های منتظر ذخیره</string>
     <string name="diag_pending_mms">داده‌های MMS نگه‌داشته‌شده (فعلاً قابل دریافت نیست)</string>

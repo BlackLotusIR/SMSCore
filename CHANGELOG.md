@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1 (versionCode 4), lab build
+
+From the owner's V0.3 device test (Samsung SM-S918B, Android 17, two SIMs: 20 received, 20 saved, 0 receive errors; 2 locked boots with 0 messages delivered while locked, confirming Android held SMS until unlock).
+
+### Changed
+- SIM indicator in conversations is now a small SIM-card icon in the SIM's color with its slot number (1 or 2), next to the message time, as in stock Samsung/Android messengers. The send-SIM selector and the new-message SIM picker use the same icon plus the SIM's name.
+
+### New
+- Send-failure diagnostics: per-SIM counters `sent_sim_X` and `send_failed_sim_X`, and the last failure reason (SIM slot plus the Android result name and error code, never text or numbers) in "Last error".
+
+
 ## 0.3 (versionCode 3), lab build: Direct Boot and safe background delivery
 
 ### New
