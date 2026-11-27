@@ -1,0 +1,74 @@
+package com.smscore.app.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.smscore.guard.GuardSettings
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/** How much of a message a notification shows. */
+enum class NotificationPreview {
+    /** Sender and text. On the lock screen only "New message" is shown. */
+    FULL,
+    /** Sender only. */
+    SENDER_ONLY,
+    /** Neither sender nor text. */
+    HIDDEN,
+}
+
+data class AppSettings(
+    val guard: GuardSettings = GuardSettings(),
+    val notifyQuarantined: Boolean = false,
+    val deliveryReports: Boolean = false,
+    val preview: NotificationPreview = NotificationPreview.FULL,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicColor: Boolean = false,
+    val confirmBeforeSend: Boolean = false,
+    val labWarningAccepted: Boolean = false,
+)
+
+class Prefs(context: Context) {
+    private val sp: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val _settings = MutableStateFlow(read())
+    val settings: StateFlow<AppSettings> = _settings.asStateFlow()
+    val current: AppSettings get() = _settings.value
+
+    private fun read() = AppSettings(
+        guard = GuardSettings(
+            enabled = sp.getBoolean("guard_enabled", true),
+            protectContacts = sp.getBoolean("protect_contacts", true),
+            protectOtp = sp.getBoolean("protect_otp", true),
+        ),
+        notifyQuarantined = sp.getBoolean("notify_quarantined", false),
+        deliveryReports = sp.getBoolean("delivery_reports", false),
+        preview = enumOr(sp.getString("preview", null), NotificationPreview.FULL),
+        themeMode = enumOr(sp.getString("theme", null), ThemeMode.SYSTEM),
+        dynamicColor = sp.getBoolean("dynamic_color", false),
+        confirmBeforeSend = sp.getBoolean("confirm_send", false),
+        labWarningAccepted = sp.getBoolean("lab_warning", false),
+    )
+
+    @Synchronized
+    fun update(transform: (AppSettings) -> AppSettings) {
+        val s = transform(_settings.value)
+        sp.edit()
+            .putBoolean("guard_enabled", s.guard.enabled)
+            .putBoolean("protect_contacts", s.guard.protectContacts)
+            .putBoolean("protect_otp", s.guard.protectOtp)
+            .putBoolean("notify_quarantined", s.notifyQuarantined)
+            .putBoolean("delivery_reports", s.deliveryReports)
+            .putString("preview", s.preview.name)
+            .putString("theme", s.themeMode.name)
+            .putBoolean("dynamic_color", s.dynamicColor)
+            .putBoolean("confirm_send", s.confirmBeforeSend)
+            .putBoolean("lab_warning", s.labWarningAccepted)
+            .apply()
+        _settings.value = s
+    }
+
+    private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
+        name?.let { n -> enumValues<E>().firstOrNull { it.name == n } } ?: default
+}

@@ -1,0 +1,489 @@
+package com.smscore.app.ui.screens
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.net.Uri
+import android.telephony.SmsMessage
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import com.smscore.app.R
+import com.smscore.app.data.DeliveryStatus
+import com.smscore.app.data.Message
+import com.smscore.app.data.SimCard
+import com.smscore.app.sms.SendResult
+import com.smscore.app.ui.Routes
+import com.smscore.app.ui.components.Avatar
+import com.smscore.app.ui.components.Chip
+import com.smscore.app.ui.components.app
+import com.smscore.app.ui.components.fullTime
+import com.smscore.app.ui.components.live
+import com.smscore.app.ui.components.shortTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ThreadScreen(nav: NavController, threadId: Long) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val conversation by live(null, threadId) { app.sms.conversation(threadId) }
+    val messages by live(emptyList<Message>(), threadId) { app.sms.messages(threadId) }
+    val sims by live(emptyList<SimCard>()) { app.sms.simCards() }
+    val flags by live(app.db.threadFlags(threadId), threadId) { app.db.threadFlags(threadId) }
+    val settings by live(app.prefs.current) { app.prefs.current }
+
+    var text by remember(threadId) { mutableStateOf(app.db.threadFlags(threadId).draft.orEmpty()) }
+    var chosenSub by remember(threadId) { mutableStateOf<Int?>(null) }
+    var showHidden by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var actionsFor by remember { mutableStateOf<Message?>(null) }
+    var confirmSend by remember { mutableStateOf(false) }
+    var confirmDeleteThread by remember { mutableStateOf(false) }
+    var confirmDeleteMsg by remember { mutableStateOf<Message?>(null) }
+    var retryFor by remember { mutableStateOf<Message?>(null) }
+    var details by remember { mutableStateOf<Message?>(null) }
+    var sending by remember { mutableStateOf(false) }
+
+    val addresses = conversation?.addresses ?: messages.map { it.address }.distinct()
+    val title = conversation?.title ?: addresses.joinToString(", ")
+    val single = addresses.size == 1
+    val visible = messages.filter { showHidden || !it.quarantined }
+    val hiddenCount = messages.count { it.quarantined }
+    val multiSim = sims.size > 1
+
+    // Preselect a SIM: this conversation's last used, else the SIM of the last received message.
+    val activeIds = sims.map { it.subscriptionId }.toSet()
+    val defaultSub = listOf(flags.preferredSub, messages.lastOrNull { it.box.isIncoming }?.subscriptionId ?: -1)
+        .firstOrNull { it in activeIds } ?: if (sims.size == 1) sims[0].subscriptionId else -1
+    val sub = chosenSub?.takeIf { it in activeIds } ?: defaultSub
+
+    LaunchedEffect(threadId, messages.size) {
+        withContext(Dispatchers.IO) {
+            app.sms.markThreadRead(threadId)
+            app.notifications.cancel(threadId)
+        }
+    }
+    DisposableEffect(threadId) {
+        onDispose { val d = text; app.appScope.launch { app.db.setDraft(threadId, d) } }
+    }
+
+    fun sendNow() {
+        if (sending) return
+        sending = true
+        val body = text
+        scope.launch {
+            val r = withContext(Dispatchers.IO) { app.sender.send(addresses, body, sub) }
+            sending = false
+            when (r) {
+                is SendResult.Submitted -> { text = ""; app.appScope.launch { app.db.setDraft(threadId, null) } }
+                is SendResult.Failed -> Toast.makeText(ctx, sendErrorText(ctx, r.error), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                navigationIcon = { IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) } },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Avatar(title, conversation?.recipients?.firstOrNull()?.photoUri.takeIf { single }, size = 36.dp)
+                        Column(Modifier.padding(start = 12.dp)) {
+                            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+                            val subtitle = conversation?.recipients?.singleOrNull()?.takeIf { it.name != null }?.number
+                            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                },
+                actions = {
+                    if (single) IconButton({
+                        ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", addresses[0], null)))
+                    }) { Icon(Icons.Default.Call, stringResource(R.string.action_call)) }
+                    IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, null) }
+                    DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(if (flags.muted) R.string.action_unmute else R.string.action_mute)) },
+                            onClick = { menu = false; app.appScope.launch { app.db.setMuted(listOf(threadId), !flags.muted) } })
+                        DropdownMenuItem(text = { Text(stringResource(if (conversation?.archived == true) R.string.action_unarchive else R.string.action_archive)) },
+                            onClick = { menu = false; app.appScope.launch { app.db.setArchived(listOf(threadId), conversation?.archived != true) } })
+                        if (single) {
+                            val blocked = remember(addresses, flags) { app.guard.isBlocked(addresses[0]) }
+                            DropdownMenuItem(text = { Text(stringResource(if (blocked) R.string.action_unblock else R.string.action_block)) },
+                                onClick = {
+                                    menu = false
+                                    app.appScope.launch { if (blocked) app.guard.unblockSender(addresses[0]) else app.guard.blockSender(addresses[0]) }
+                                })
+                        }
+                        DropdownMenuItem(text = { Text(stringResource(R.string.action_delete_conversation)) },
+                            onClick = { menu = false; confirmDeleteThread = true })
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            Composer(
+                text = text, onText = { text = it }, sims = sims, sub = sub, onSub = { chosenSub = it },
+                multiSim = multiSim, sending = sending,
+                onSend = {
+                    when {
+                        multiSim && sub < 0 -> Toast.makeText(ctx, R.string.err_choose_sim, Toast.LENGTH_LONG).show()
+                        addresses.size > 1 || settings.confirmBeforeSend -> confirmSend = true
+                        else -> sendNow()
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            reverseLayout = true,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
+        ) {
+            items(visible.asReversed(), key = { it.key }) { m ->
+                Bubble(
+                    m, simLabel = if (multiSim) sims.firstOrNull { it.subscriptionId == m.subscriptionId }?.shortLabel else null,
+                    onLongClick = { actionsFor = m },
+                    onRetry = { retryFor = m },
+                    onRestore = { app.appScope.launch { app.db.release(listOf(m.id)); app.health.count("restored") } },
+                )
+            }
+            if (hiddenCount > 0) item {
+                TextButton(onClick = { showHidden = !showHidden }, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        if (showHidden) stringResource(R.string.thread_hide_hidden)
+                        else pluralStringResource(R.plurals.thread_hidden, hiddenCount, hiddenCount)
+                    )
+                }
+            }
+        }
+    }
+
+    actionsFor?.let { m ->
+        MessageActionsDialog(
+            m,
+            onDismiss = { actionsFor = null },
+            onCopy = {
+                ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("sms", m.body))
+                actionsFor = null
+            },
+            onForward = { actionsFor = null; nav.navigate(Routes.compose(body = m.body)) },
+            onShare = {
+                actionsFor = null
+                ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, m.body), null))
+            },
+            onDetails = { actionsFor = null; details = m },
+            onRetry = if (!m.box.isIncoming && (m.delivery == DeliveryStatus.FAILED || m.delivery == DeliveryStatus.UNKNOWN)) {
+                { actionsFor = null; retryFor = m }
+            } else null,
+            onDelete = { actionsFor = null; confirmDeleteMsg = m },
+        )
+    }
+
+    details?.let { m ->
+        AlertDialog(
+            onDismissRequest = { details = null },
+            title = { Text(stringResource(R.string.msg_details)) },
+            text = {
+                val sim = sims.firstOrNull { it.subscriptionId == m.subscriptionId }
+                Text(buildString {
+                    appendLine(stringResource(if (m.box.isIncoming) R.string.detail_from else R.string.detail_to) + ": " + m.address)
+                    appendLine(stringResource(R.string.detail_time) + ": " + fullTime(ctx, m.date))
+                    appendLine(stringResource(R.string.detail_sim) + ": " + (sim?.let { "${it.shortLabel} · ${it.label}" } ?: if (m.subscriptionId >= 0) "#${m.subscriptionId}" else stringResource(R.string.unknown)))
+                    if (!m.box.isIncoming) appendLine(stringResource(R.string.detail_status) + ": " + statusText(ctx, m))
+                    if (m.errorCode != 0) appendLine(stringResource(R.string.detail_error) + ": ${m.errorCode}")
+                    if (m.quarantined) appendLine(stringResource(R.string.detail_hidden))
+                })
+            },
+            confirmButton = { TextButton({ details = null }) { Text(stringResource(R.string.action_close)) } },
+        )
+    }
+
+    if (confirmSend) {
+        AlertDialog(
+            onDismissRequest = { confirmSend = false },
+            title = { Text(stringResource(R.string.confirm_send_title)) },
+            text = {
+                val sim = sims.firstOrNull { it.subscriptionId == sub }
+                Text(
+                    (if (addresses.size > 1) pluralStringResource(R.plurals.confirm_send_group, addresses.size, addresses.size) + "\n\n" else "") +
+                        stringResource(R.string.confirm_send_to, addresses.joinToString(", ")) +
+                        (sim?.let { "\n" + it.shortLabel + " · " + it.label } ?: "") + "\n" + stringResource(R.string.confirm_send_charges)
+                )
+            },
+            confirmButton = { TextButton({ confirmSend = false; sendNow() }) { Text(stringResource(R.string.action_send)) } },
+            dismissButton = { TextButton({ confirmSend = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+
+    retryFor?.let { m ->
+        RetryDialog(m, sims, defaultSub = if (m.subscriptionId in activeIds) m.subscriptionId else sub, onDismiss = { retryFor = null }) { chosen ->
+            retryFor = null
+            scope.launch {
+                val r = withContext(Dispatchers.IO) { app.sender.retry(m, chosen) }
+                if (r is SendResult.Failed) Toast.makeText(ctx, sendErrorText(ctx, r.error), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    confirmDeleteMsg?.let { m ->
+        AlertDialog(
+            onDismissRequest = { confirmDeleteMsg = null },
+            title = { Text(stringResource(R.string.delete_message_title)) },
+            text = { Text(stringResource(R.string.delete_message_body)) },
+            confirmButton = {
+                TextButton({ confirmDeleteMsg = null; app.appScope.launch { app.sms.deleteMessage(m) } }) {
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton({ confirmDeleteMsg = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+
+    if (confirmDeleteThread) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteThread = false },
+            title = { Text(pluralStringResource(R.plurals.delete_threads_title, 1, 1)) },
+            text = { Text(stringResource(R.string.delete_threads_body)) },
+            confirmButton = {
+                TextButton({
+                    confirmDeleteThread = false
+                    app.appScope.launch { app.sms.deleteThreads(listOf(threadId)) }
+                    nav.popBackStack()
+                }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton({ confirmDeleteThread = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
+
+fun sendErrorText(ctx: android.content.Context, e: com.smscore.app.sms.SendError): String = ctx.getString(
+    when (e) {
+        com.smscore.app.sms.SendError.NOT_DEFAULT_APP -> R.string.err_not_default
+        com.smscore.app.sms.SendError.EMPTY -> R.string.err_empty
+        com.smscore.app.sms.SendError.NO_ACTIVE_SIM -> R.string.err_no_sim
+        com.smscore.app.sms.SendError.CHOOSE_SIM -> R.string.err_choose_sim
+        com.smscore.app.sms.SendError.SIM_NOT_ACTIVE -> R.string.err_sim_not_active
+        com.smscore.app.sms.SendError.STORAGE -> R.string.err_storage
+        com.smscore.app.sms.SendError.PLATFORM -> R.string.err_send_generic
+    }
+)
+
+fun statusText(ctx: android.content.Context, m: Message): String = when (m.delivery) {
+    DeliveryStatus.NONE -> ""
+    DeliveryStatus.QUEUED -> ctx.getString(R.string.status_sending)
+    DeliveryStatus.SENT -> ctx.getString(R.string.status_sent)
+    DeliveryStatus.DELIVERED -> ctx.getString(R.string.status_delivered)
+    DeliveryStatus.UNKNOWN -> ctx.getString(R.string.status_unknown)
+    DeliveryStatus.FAILED ->
+        if (m.partsTotal > 1 && m.partsFailed in 1 until m.partsTotal)
+            ctx.getString(R.string.status_partial_failed, m.partsFailed, m.partsTotal)
+        else ctx.getString(R.string.status_failed)
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Bubble(m: Message, simLabel: String?, onLongClick: () -> Unit, onRetry: () -> Unit, onRestore: () -> Unit) {
+    val ctx = LocalContext.current
+    val incoming = m.box.isIncoming
+    val failed = m.delivery == DeliveryStatus.FAILED || m.delivery == DeliveryStatus.UNKNOWN
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).alpha(if (m.quarantined) 0.6f else 1f),
+        horizontalAlignment = if (incoming) Alignment.Start else Alignment.End,
+    ) {
+        Surface(
+            color = when {
+                failed -> MaterialTheme.colorScheme.errorContainer
+                incoming -> MaterialTheme.colorScheme.surfaceContainerHigh
+                else -> MaterialTheme.colorScheme.primaryContainer
+            },
+            shape = RoundedCornerShape(
+                topStart = 18.dp, topEnd = 18.dp,
+                bottomStart = if (incoming) 4.dp else 18.dp, bottomEnd = if (incoming) 18.dp else 4.dp,
+            ),
+            modifier = Modifier.widthIn(max = 320.dp).combinedClickable(onClick = { if (failed) onRetry() }, onLongClick = onLongClick),
+        ) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 9.dp)) {
+                m.parts.filter { it.contentType.startsWith("image/") }.forEach { MmsImage(it.uri) }
+                if (m.body.isNotEmpty()) Text(m.body, style = MaterialTheme.typography.bodyLarge)
+                else if (m.isMms && m.parts.none { it.contentType.startsWith("image/") }) Text(stringResource(R.string.label_attachment), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (simLabel != null) Chip(simLabel)
+            val status = statusText(ctx, m)
+            Text(
+                shortTime(ctx, m.date) + if (status.isNotEmpty()) " · $status" else "",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (failed) TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+            if (m.quarantined) TextButton(onClick = onRestore) { Text(stringResource(R.string.action_not_spam)) }
+        }
+    }
+}
+
+@Composable
+private fun MmsImage(uri: Uri) {
+    val ctx = LocalContext.current
+    val bmp by produceState<ImageBitmap?>(null, uri) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                // Decode at reduced size to bound memory for large attachments.
+                val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }
+                ctx.contentResolver.openInputStream(uri)?.use { stream: java.io.InputStream -> android.graphics.BitmapFactory.decodeStream(stream, null, opts)?.asImageBitmap() }
+            }.getOrNull()
+        }
+    }
+    bmp?.let { Image(it, stringResource(R.string.label_attachment), Modifier.widthIn(max = 280.dp).heightIn(max = 320.dp).padding(bottom = 6.dp), contentScale = ContentScale.Fit) }
+}
+
+@Composable
+private fun Composer(
+    text: String, onText: (String) -> Unit, sims: List<SimCard>, sub: Int, onSub: (Int) -> Unit,
+    multiSim: Boolean, sending: Boolean, onSend: () -> Unit,
+) {
+    var simMenu by remember { mutableStateOf(false) }
+    Surface(tonalElevation = 2.dp) {
+        Column(Modifier.navigationBarsPadding().imePadding().padding(8.dp)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                if (multiSim) {
+                    Column {
+                        TextButton(onClick = { simMenu = true }) {
+                            Text(sims.firstOrNull { it.subscriptionId == sub }?.shortLabel ?: stringResource(R.string.sim_choose))
+                        }
+                        DropdownMenu(simMenu, { simMenu = false }) {
+                            sims.forEach { s ->
+                                DropdownMenuItem(
+                                    text = { Text("${s.shortLabel} · ${s.label}" + if (s.isEmbedded) " (eSIM)" else "") },
+                                    onClick = { simMenu = false; onSub(s.subscriptionId) },
+                                )
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = text, onValueChange = onText,
+                    placeholder = { Text(stringResource(R.string.compose_hint)) },
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp, max = 180.dp),
+                    shape = RoundedCornerShape(24.dp),
+                )
+                Spacer(Modifier.size(8.dp))
+                FilledIconButton(onClick = onSend, enabled = text.isNotBlank() && !sending, modifier = Modifier.size(52.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.action_send))
+                }
+            }
+            if (text.isNotEmpty()) {
+                // [message count, code units used, remaining in current part, code unit size]
+                val len = remember(text) { runCatching { SmsMessage.calculateLength(text, false) }.getOrNull() }
+                if (len != null) Text(
+                    stringResource(R.string.compose_counter, len[2], len[0]),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, top = 2.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageActionsDialog(
+    m: Message, onDismiss: () -> Unit, onCopy: () -> Unit, onForward: () -> Unit, onShare: () -> Unit,
+    onDetails: () -> Unit, onRetry: (() -> Unit)?, onDelete: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = {
+            Column {
+                Text(m.body, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+                TextButton(onCopy) { Text(stringResource(R.string.action_copy)) }
+                TextButton(onForward) { Text(stringResource(R.string.action_forward)) }
+                TextButton(onShare) { Text(stringResource(R.string.action_share)) }
+                TextButton(onDetails) { Text(stringResource(R.string.msg_details)) }
+                if (onRetry != null) TextButton(onRetry) { Text(stringResource(R.string.action_retry)) }
+                TextButton(onDelete) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
+}
+
+@Composable
+private fun RetryDialog(m: Message, sims: List<SimCard>, defaultSub: Int, onDismiss: () -> Unit, onRetry: (Int) -> Unit) {
+    var sub by remember { mutableStateOf(defaultSub) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.retry_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.retry_body))
+                if (sims.size > 1) sims.forEach { s ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(selected = sub == s.subscriptionId, onClick = { sub = s.subscriptionId })
+                        Text("${s.shortLabel} · ${s.label}")
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ onRetry(sub) }, enabled = sims.size <= 1 || sub >= 0) { Text(stringResource(R.string.action_retry)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}

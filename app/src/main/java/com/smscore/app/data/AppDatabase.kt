@@ -1,0 +1,350 @@
+package com.smscore.app.data
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import com.smscore.guard.Combine
+import com.smscore.guard.GuardAction
+import com.smscore.guard.Rule
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * App-private metadata. Message history itself stays in the Android SMS store;
+ * this database only holds rules, quarantine flags (which hide, never delete),
+ * per-conversation settings, per-part send state and an audit log without
+ * message bodies.
+ *
+ * Schema changes must add a migration in [onUpgrade]. Never drop user tables.
+ */
+class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", null, VERSION) {
+
+    private val _changes = MutableStateFlow(0L)
+    /** Bumps on every write so screens can re-query. */
+    val changes: StateFlow<Long> = _changes.asStateFlow()
+    private fun changed() { _changes.value = _changes.value + 1 }
+
+    override fun onConfigure(db: SQLiteDatabase) {
+        db.enableWriteAheadLogging()
+        db.execSQL("PRAGMA synchronous = FULL")
+    }
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE rules (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                enabled INTEGER NOT NULL,
+                priority INTEGER NOT NULL,
+                combine TEXT NOT NULL,
+                action TEXT NOT NULL,
+                apply_new INTEGER NOT NULL,
+                apply_history INTEGER NOT NULL,
+                conditions TEXT NOT NULL,
+                hits INTEGER NOT NULL DEFAULT 0,
+                created INTEGER NOT NULL
+            )"""
+        )
+        // One row per hidden SMS. sms_id + address + date identify the provider row.
+        db.execSQL(
+            """CREATE TABLE quarantine (
+                sms_id INTEGER PRIMARY KEY,
+                thread_id INTEGER NOT NULL,
+                address TEXT NOT NULL,
+                date INTEGER NOT NULL,
+                reason TEXT NOT NULL,
+                rule_id INTEGER,
+                created INTEGER NOT NULL
+            )"""
+        )
+        db.execSQL("CREATE INDEX quarantine_thread ON quarantine(thread_id)")
+        db.execSQL(
+            """CREATE TABLE thread_flags (
+                thread_id INTEGER PRIMARY KEY,
+                archived INTEGER NOT NULL DEFAULT 0,
+                pinned INTEGER NOT NULL DEFAULT 0,
+                muted INTEGER NOT NULL DEFAULT 0,
+                pref_sub INTEGER NOT NULL DEFAULT -1,
+                draft TEXT
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE outgoing (
+                uri TEXT PRIMARY KEY,
+                parts_total INTEGER NOT NULL,
+                parts_sent INTEGER NOT NULL DEFAULT 0,
+                parts_failed INTEGER NOT NULL DEFAULT 0,
+                parts_delivered INTEGER NOT NULL DEFAULT 0,
+                last_error INTEGER NOT NULL DEFAULT 0,
+                created INTEGER NOT NULL
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE audit (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                time INTEGER NOT NULL,
+                kind TEXT NOT NULL,
+                detail TEXT NOT NULL
+            )"""
+        )
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Version 1 is the first schema; add stepwise, non-destructive migrations here.
+    }
+
+    // ------------------------------------------------------------ rules
+
+    fun rules(): List<Rule> = readableDatabase.query("rules", null, null, null, null, null, "priority ASC, id ASC").use { c ->
+        val out = ArrayList<Rule>(c.count)
+        while (c.moveToNext()) {
+            runCatching {
+                Rule(
+                    id = c.getLong(c.getColumnIndexOrThrow("id")),
+                    name = c.getString(c.getColumnIndexOrThrow("name")),
+                    enabled = c.getInt(c.getColumnIndexOrThrow("enabled")) != 0,
+                    priority = c.getInt(c.getColumnIndexOrThrow("priority")),
+                    conditions = RuleJson.conditionsFrom(c.getString(c.getColumnIndexOrThrow("conditions"))),
+                    combine = Combine.valueOf(c.getString(c.getColumnIndexOrThrow("combine"))),
+                    action = GuardAction.valueOf(c.getString(c.getColumnIndexOrThrow("action"))),
+                    applyToNew = c.getInt(c.getColumnIndexOrThrow("apply_new")) != 0,
+                    applyToHistory = c.getInt(c.getColumnIndexOrThrow("apply_history")) != 0,
+                )
+            }.getOrNull()?.let(out::add)
+        }
+        out
+    }
+
+    fun ruleHits(): Map<Long, Int> = readableDatabase.rawQuery("SELECT id, hits FROM rules", null).use { c ->
+        val m = HashMap<Long, Int>()
+        while (c.moveToNext()) m[c.getLong(0)] = c.getInt(1)
+        m
+    }
+
+    fun upsertRule(rule: Rule): Long {
+        val v = ContentValues().apply {
+            put("name", rule.name.trim())
+            put("enabled", if (rule.enabled) 1 else 0)
+            put("priority", rule.priority)
+            put("combine", rule.combine.name)
+            put("action", rule.action.name)
+            put("apply_new", if (rule.applyToNew) 1 else 0)
+            put("apply_history", if (rule.applyToHistory) 1 else 0)
+            put("conditions", RuleJson.conditionsTo(rule.conditions))
+        }
+        val id = if (rule.id == 0L) {
+            v.put("created", System.currentTimeMillis())
+            writableDatabase.insert("rules", null, v)
+        } else {
+            writableDatabase.update("rules", v, "id = ?", arrayOf(rule.id.toString()))
+            rule.id
+        }
+        changed()
+        return id
+    }
+
+    fun deleteRule(id: Long) {
+        writableDatabase.delete("rules", "id = ?", arrayOf(id.toString()))
+        changed()
+    }
+
+    /** Rewrites priorities 0..n in the given order. */
+    fun reorderRules(idsInOrder: List<Long>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            idsInOrder.forEachIndexed { i, id ->
+                db.execSQL("UPDATE rules SET priority = ? WHERE id = ?", arrayOf<Any>(i, id))
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        changed()
+    }
+
+    fun nextPriority(): Int = readableDatabase.rawQuery("SELECT COALESCE(MAX(priority), -1) + 1 FROM rules", null).use {
+        if (it.moveToFirst()) it.getInt(0) else 0
+    }
+
+    fun recordHit(ruleId: Long) {
+        writableDatabase.execSQL("UPDATE rules SET hits = hits + 1 WHERE id = ?", arrayOf<Any>(ruleId))
+    }
+
+    // ------------------------------------------------------------ quarantine (hide only)
+
+    data class QuarantineEntry(
+        val smsId: Long, val threadId: Long, val address: String, val date: Long,
+        val reason: String, val ruleId: Long?, val created: Long,
+    )
+
+    fun quarantine(entry: QuarantineEntry) {
+        writableDatabase.insertWithOnConflict("quarantine", null, ContentValues().apply {
+            put("sms_id", entry.smsId)
+            put("thread_id", entry.threadId)
+            put("address", entry.address)
+            put("date", entry.date)
+            put("reason", entry.reason)
+            if (entry.ruleId != null) put("rule_id", entry.ruleId) else putNull("rule_id")
+            put("created", entry.created)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+        changed()
+    }
+
+    fun quarantined(): List<QuarantineEntry> = readableDatabase.query(
+        "quarantine", null, null, null, null, null, "date DESC"
+    ).use { c ->
+        val out = ArrayList<QuarantineEntry>(c.count)
+        while (c.moveToNext()) {
+            out += QuarantineEntry(
+                smsId = c.getLong(c.getColumnIndexOrThrow("sms_id")),
+                threadId = c.getLong(c.getColumnIndexOrThrow("thread_id")),
+                address = c.getString(c.getColumnIndexOrThrow("address")),
+                date = c.getLong(c.getColumnIndexOrThrow("date")),
+                reason = c.getString(c.getColumnIndexOrThrow("reason")),
+                ruleId = c.getColumnIndexOrThrow("rule_id").let { if (c.isNull(it)) null else c.getLong(it) },
+                created = c.getLong(c.getColumnIndexOrThrow("created")),
+            )
+        }
+        out
+    }
+
+    fun quarantinedIds(): Set<Long> = readableDatabase.rawQuery("SELECT sms_id FROM quarantine", null).use { c ->
+        val s = HashSet<Long>(c.count)
+        while (c.moveToNext()) s += c.getLong(0)
+        s
+    }
+
+    fun quarantineCount(): Int = readableDatabase.rawQuery("SELECT COUNT(*) FROM quarantine", null).use {
+        if (it.moveToFirst()) it.getInt(0) else 0
+    }
+
+    /** Un-hides messages. Nothing is deleted from the SMS store either way. */
+    fun release(smsIds: Collection<Long>) {
+        if (smsIds.isEmpty()) return
+        writableDatabase.delete("quarantine", "sms_id IN (${smsIds.joinToString(",")})", null)
+        changed()
+    }
+
+    // ------------------------------------------------------------ thread flags
+
+    data class ThreadFlags(
+        val archived: Boolean = false, val pinned: Boolean = false, val muted: Boolean = false,
+        val preferredSub: Int = -1, val draft: String? = null,
+    )
+
+    fun allThreadFlags(): Map<Long, ThreadFlags> = readableDatabase.query(
+        "thread_flags", null, null, null, null, null, null
+    ).use { c ->
+        val m = HashMap<Long, ThreadFlags>()
+        while (c.moveToNext()) {
+            m[c.getLong(c.getColumnIndexOrThrow("thread_id"))] = ThreadFlags(
+                archived = c.getInt(c.getColumnIndexOrThrow("archived")) != 0,
+                pinned = c.getInt(c.getColumnIndexOrThrow("pinned")) != 0,
+                muted = c.getInt(c.getColumnIndexOrThrow("muted")) != 0,
+                preferredSub = c.getInt(c.getColumnIndexOrThrow("pref_sub")),
+                draft = c.getString(c.getColumnIndexOrThrow("draft")),
+            )
+        }
+        m
+    }
+
+    fun threadFlags(threadId: Long): ThreadFlags = allThreadFlags()[threadId] ?: ThreadFlags()
+
+    private fun setThreadColumn(threadIds: Collection<Long>, column: String, value: Any?) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            for (id in threadIds) {
+                db.execSQL("INSERT OR IGNORE INTO thread_flags(thread_id) VALUES (?)", arrayOf<Any>(id))
+                if (value == null) db.execSQL("UPDATE thread_flags SET $column = NULL WHERE thread_id = ?", arrayOf<Any>(id))
+                else db.execSQL("UPDATE thread_flags SET $column = ? WHERE thread_id = ?", arrayOf(value, id))
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        changed()
+    }
+
+    fun setArchived(ids: Collection<Long>, v: Boolean) = setThreadColumn(ids, "archived", if (v) 1 else 0)
+    fun setPinned(ids: Collection<Long>, v: Boolean) = setThreadColumn(ids, "pinned", if (v) 1 else 0)
+    fun setMuted(ids: Collection<Long>, v: Boolean) = setThreadColumn(ids, "muted", if (v) 1 else 0)
+    fun setPreferredSub(threadId: Long, subId: Int) = setThreadColumn(listOf(threadId), "pref_sub", subId)
+    fun setDraft(threadId: Long, draft: String?) =
+        setThreadColumn(listOf(threadId), "draft", draft?.takeIf { it.isNotBlank() })
+
+    fun forgetThreads(ids: Collection<Long>) {
+        if (ids.isEmpty()) return
+        writableDatabase.delete("thread_flags", "thread_id IN (${ids.joinToString(",")})", null)
+        changed()
+    }
+
+    // ------------------------------------------------------------ outgoing per-part state
+
+    data class Outgoing(val partsTotal: Int, val sent: Int, val failed: Int, val delivered: Int, val lastError: Int) {
+        val reported get() = sent + failed
+    }
+
+    fun startOutgoing(uri: String, parts: Int) {
+        writableDatabase.insertWithOnConflict("outgoing", null, ContentValues().apply {
+            put("uri", uri); put("parts_total", parts); put("parts_sent", 0); put("parts_failed", 0)
+            put("parts_delivered", 0); put("last_error", 0); put("created", System.currentTimeMillis())
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    /** Records one part result and returns the updated state (null if unknown). */
+    fun partResult(uri: String, ok: Boolean, errorCode: Int): Outgoing? {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            if (ok) db.execSQL("UPDATE outgoing SET parts_sent = parts_sent + 1 WHERE uri = ?", arrayOf(uri))
+            else db.execSQL("UPDATE outgoing SET parts_failed = parts_failed + 1, last_error = ? WHERE uri = ?", arrayOf<Any>(errorCode, uri))
+            val r = outgoing(db, uri)
+            db.setTransactionSuccessful()
+            return r
+        } finally { db.endTransaction() }
+    }
+
+    fun partDelivered(uri: String): Outgoing? {
+        writableDatabase.execSQL("UPDATE outgoing SET parts_delivered = parts_delivered + 1 WHERE uri = ?", arrayOf(uri))
+        return outgoing(readableDatabase, uri)
+    }
+
+    fun outgoing(uri: String): Outgoing? = outgoing(readableDatabase, uri)
+
+    private fun outgoing(db: SQLiteDatabase, uri: String): Outgoing? = db.rawQuery(
+        "SELECT parts_total, parts_sent, parts_failed, parts_delivered, last_error FROM outgoing WHERE uri = ?", arrayOf(uri)
+    ).use { if (it.moveToFirst()) Outgoing(it.getInt(0), it.getInt(1), it.getInt(2), it.getInt(3), it.getInt(4)) else null }
+
+    fun allOutgoing(): Map<String, Outgoing> = readableDatabase.rawQuery(
+        "SELECT uri, parts_total, parts_sent, parts_failed, parts_delivered, last_error FROM outgoing", null
+    ).use { c ->
+        val m = HashMap<String, Outgoing>()
+        while (c.moveToNext()) m[c.getString(0)] = Outgoing(c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4), c.getInt(5))
+        m
+    }
+
+    // ------------------------------------------------------------ audit (no message bodies)
+
+    fun audit(kind: String, detail: String) {
+        runCatching {
+            writableDatabase.insert("audit", null, ContentValues().apply {
+                put("time", System.currentTimeMillis()); put("kind", kind); put("detail", detail)
+            })
+            writableDatabase.execSQL("DELETE FROM audit WHERE id NOT IN (SELECT id FROM audit ORDER BY id DESC LIMIT 500)")
+        }
+    }
+
+    data class AuditEntry(val time: Long, val kind: String, val detail: String)
+
+    fun auditLog(limit: Int = 100): List<AuditEntry> = readableDatabase.rawQuery(
+        "SELECT time, kind, detail FROM audit ORDER BY id DESC LIMIT $limit", null
+    ).use { c ->
+        val out = ArrayList<AuditEntry>()
+        while (c.moveToNext()) out += AuditEntry(c.getLong(0), c.getString(1), c.getString(2))
+        out
+    }
+
+    companion object {
+        const val VERSION = 1
+    }
+}

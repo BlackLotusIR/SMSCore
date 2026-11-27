@@ -1,0 +1,66 @@
+name: Build test APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore test signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.SMSCORE_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/smscore-test.jks"
+            echo "SMSCORE_KEYSTORE=$RUNNER_TEMP/smscore-test.jks" >> "$GITHUB_ENV"
+            echo "Signing with the stable SMS Core test key."
+          else
+            echo "::warning::SMSCORE_KEYSTORE_B64 secret not set. The APK is signed with a throwaway debug key and will not install over a previous build."
+          fi
+
+      - name: Unit tests (Guard engine)
+        run: ./gradlew --no-daemon :guard:test
+
+      - name: Build debug APK
+        env:
+          SMSCORE_KEYSTORE_PASSWORD: ${{ secrets.SMSCORE_KEYSTORE_PASSWORD }}
+          SMSCORE_KEY_ALIAS: ${{ secrets.SMSCORE_KEY_ALIAS }}
+          SMSCORE_KEY_PASSWORD: ${{ secrets.SMSCORE_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Name APK and checksum
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk "out/SMSCore_V${VERSION}-debug.apk"
+          cd out && sha256sum *.apk | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SMSCore-test-apk
+          path: out/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: guard/build/reports/tests/
+          if-no-files-found: ignore

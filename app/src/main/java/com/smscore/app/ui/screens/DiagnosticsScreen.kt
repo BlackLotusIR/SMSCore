@@ -1,0 +1,183 @@
+package com.smscore.app.ui.screens
+
+import android.content.Intent
+import android.os.Build
+import android.widget.Toast
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import com.smscore.app.BuildConfig
+import com.smscore.app.R
+import com.smscore.app.SmsCoreApp
+import com.smscore.app.data.Health
+import com.smscore.app.ui.components.InfoCard
+import com.smscore.app.ui.components.SectionHeader
+import com.smscore.app.ui.components.app
+import com.smscore.app.ui.components.fullTime
+import com.smscore.app.ui.components.live
+import com.smscore.app.ui.components.missingPermissions
+import com.smscore.app.ui.components.runtimePermissions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private data class Diag(
+    val isDefault: Boolean,
+    val missing: List<String>,
+    val notificationsOn: Boolean,
+    val sims: List<String>,
+    val counters: List<Pair<String, Int>>,
+    val perSim: Map<String, Int>,
+    val pendingSms: Int,
+    val pendingMms: Int,
+    val unreadable: Int,
+    val quarantined: Int,
+    val lastError: String?,
+    val lastErrorTime: Long,
+    val lastActivity: Long,
+    val audit: List<String>,
+) {
+    /** Healthy only when nothing critical is unresolved. */
+    val healthy get() = isDefault && missing.isEmpty() && notificationsOn && pendingSms == 0 && pendingMms == 0 && unreadable == 0
+}
+
+private fun collect(ctx: android.content.Context): Diag {
+    val a = SmsCoreApp.instance
+    val pending = a.journal.pending()
+    val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+    return Diag(
+        isDefault = a.isDefaultSmsApp(),
+        missing = ctx.missingPermissions(),
+        notificationsOn = nm?.areNotificationsEnabled() == true,
+        sims = a.sms.simCards().map { "${it.shortLabel} · ${it.label} · id ${it.subscriptionId}" + if (it.isEmbedded) " · eSIM" else "" },
+        counters = Health.KEYS.map { it to a.health.get(it) },
+        perSim = a.health.allPerSim(),
+        pendingSms = pending.count { it.kind == "SMS" },
+        pendingMms = pending.count { it.kind != "SMS" },
+        unreadable = a.journal.unreadableCount(),
+        quarantined = a.db.quarantineCount(),
+        lastError = a.health.lastError(),
+        lastErrorTime = a.health.lastErrorTime(),
+        lastActivity = a.health.lastActivity(),
+        audit = a.db.auditLog(30).map { "${it.kind}: ${it.detail}" },
+    )
+}
+
+/** Sanitized report: counters and states only, never message text or phone numbers. */
+private fun report(ctx: android.content.Context, d: Diag): String = buildString {
+    appendLine("SMS Core diagnostics")
+    appendLine("App ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), ${BuildConfig.BUILD_TYPE}")
+    appendLine("Device ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+    appendLine("Generated ${fullTime(ctx, System.currentTimeMillis())}")
+    appendLine("Default SMS app: ${d.isDefault}")
+    appendLine("Missing permissions: ${d.missing.joinToString { it.substringAfterLast('.') }.ifEmpty { "none" }}")
+    appendLine("Notifications enabled: ${d.notificationsOn}")
+    appendLine("Active SIMs: ${d.sims.size}")
+    appendLine("Pending recovery: SMS ${d.pendingSms}, MMS payloads ${d.pendingMms}, unreadable ${d.unreadable}")
+    appendLine("Hidden by Guard: ${d.quarantined}")
+    d.counters.forEach { (k, v) -> appendLine("$k: $v") }
+    d.perSim.forEach { (k, v) -> appendLine("$k: $v") }
+    appendLine("Last error: ${d.lastError ?: "none"}")
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DiagnosticsScreen(nav: NavController) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val d by live<Diag?>(null) { collect(ctx) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.title_diagnostics)) },
+                navigationIcon = { IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) } },
+            )
+        },
+    ) { padding ->
+        val x = d ?: return@Scaffold
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+            InfoCard(
+                stringResource(if (x.healthy) R.string.diag_ok_title else R.string.diag_attention_title),
+                stringResource(R.string.diag_scope_note),
+                warning = !x.healthy,
+            )
+            SectionHeader(stringResource(R.string.diag_status))
+            Line(stringResource(R.string.diag_role), stringResource(if (x.isDefault) R.string.yes else R.string.no))
+            runtimePermissions.forEach { p -> Line(p.substringAfterLast('.'), stringResource(if (p in x.missing) R.string.diag_not_granted else R.string.diag_granted)) }
+            Line(stringResource(R.string.diag_notifications), stringResource(if (x.notificationsOn) R.string.yes else R.string.no))
+            Line(stringResource(R.string.diag_last_activity), if (x.lastActivity > 0) fullTime(ctx, x.lastActivity) else "—")
+            Line(stringResource(R.string.diag_last_error), x.lastError?.let { it + " · " + fullTime(ctx, x.lastErrorTime) } ?: "—")
+
+            SectionHeader(stringResource(R.string.settings_sims))
+            if (x.sims.isEmpty()) Line(stringResource(R.string.err_no_sim), "")
+            x.sims.forEach { Line(it, "") }
+            x.perSim.forEach { (k, v) -> Line(k.removePrefix("received_sim_").let { if (it == "unknown") stringResource(R.string.diag_sim_unknown) else stringResource(R.string.diag_sim_id, it) }, "$v") }
+
+            SectionHeader(stringResource(R.string.diag_recovery))
+            Line(stringResource(R.string.diag_pending_sms), "${x.pendingSms}")
+            Line(stringResource(R.string.diag_pending_mms), "${x.pendingMms}")
+            if (x.unreadable > 0) Line(stringResource(R.string.diag_unreadable), "${x.unreadable}")
+            if (x.pendingSms > 0 || x.pendingMms > 0) Text(stringResource(R.string.diag_recovery_warning),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp))
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Button(onClick = {
+                    scope.launch {
+                        val r = withContext(Dispatchers.IO) { app.recovery.reconcile(manual = true) }
+                        Toast.makeText(ctx, ctx.getString(R.string.diag_retry_result, r.recovered, r.reconciled, r.failed, r.waiting), Toast.LENGTH_LONG).show()
+                    }
+                }) { Text(stringResource(R.string.diag_retry)) }
+            }
+
+            SectionHeader(stringResource(R.string.diag_counters))
+            x.counters.forEach { (k, v) -> Line(k.replace('_', ' '), "$v") }
+            Line(stringResource(R.string.diag_hidden), "${x.quarantined}")
+
+            if (x.audit.isNotEmpty()) {
+                SectionHeader(stringResource(R.string.diag_audit))
+                x.audit.forEach { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) }
+            }
+
+            OutlinedButton(
+                onClick = {
+                    val text = report(ctx, x)
+                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+                },
+                modifier = Modifier.padding(16.dp),
+            ) { Text(stringResource(R.string.diag_share)) }
+            Text(stringResource(R.string.diag_share_note), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+        }
+    }
+}
+
+@Composable
+private fun Line(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
