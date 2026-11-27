@@ -264,6 +264,28 @@
     <string name="theme_light">Light</string>
     <string name="theme_system">System</string>
     <string name="thread_hide_hidden">Hide messages hidden by Guard</string>
+    <string name="notif_role_lost_title">SMS Core is no longer the default SMS app</string>
+    <string name="notif_role_lost_text">New messages now go to another app. Messages already saved are untouched. Tap to set SMS Core as default again.</string>
+    <string name="restricted_link">Android says “App was denied access”?</string>
+    <string name="restricted_title">Allow restricted settings</string>
+    <string name="restricted_body">Android blocks SMS permissions for apps installed from an APK file instead of an app store. To allow them once:
+
+1. Tap Open app info below.
+2. Tap ⋮ (top right), then Allow restricted settings, and confirm.
+3. Come back to SMS Core and try again.
+
+Updates signed with the same key normally keep this permission.</string>
+    <string name="restricted_open">Open app info</string>
+    <string name="diag_background">Background and battery</string>
+    <string name="diag_battery">Battery usage</string>
+    <string name="diag_battery_unrestricted">Unrestricted</string>
+    <string name="diag_battery_optimized">Optimized</string>
+    <string name="diag_bg_restricted">Background restricted</string>
+    <string name="diag_standby">App standby bucket</string>
+    <string name="diag_locked_waiting">Saved before unlock, waiting for Guard</string>
+    <string name="diag_background_warning">Android is restricting SMS Core in the background. Incoming SMS may be delayed. Open app info &gt; Battery and choose Unrestricted.</string>
+    <string name="diag_background_note">Android normally lets the default SMS app receive messages even with battery optimization on. If messages arrive late, set battery usage to Unrestricted.</string>
+    <string name="diag_open_app_info">Open app info</string>
     <plurals name="confirm_send_group">
         <item quantity="one">This sends a separate SMS to %d recipient.</item>
         <item quantity="other">This sends a separate SMS to each of %d recipients. Replies arrive in separate conversations. This is not a group MMS.</item>
@@ -307,5 +329,9 @@
     <plurals name="thread_hidden">
         <item quantity="one">%d message hidden by Guard · Show</item>
         <item quantity="other">%d messages hidden by Guard · Show</item>
+    </plurals>
+    <plurals name="notif_locked_text">
+        <item quantity="one">%d message arrived. Unlock to read it.</item>
+        <item quantity="other">%d messages arrived. Unlock to read them.</item>
     </plurals>
 </resources>

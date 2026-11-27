@@ -13,6 +13,7 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".SmsCoreApp"
@@ -56,6 +57,7 @@
         <!-- Required for the default SMS app: incoming SMS. -->
         <receiver
             android:name=".sms.SmsDeliverReceiver"
+            android:directBootAware="true"
             android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">
             <intent-filter>
@@ -66,6 +68,7 @@
         <!-- Required for the default SMS app: incoming MMS notifications. -->
         <receiver
             android:name=".sms.MmsWapPushReceiver"
+            android:directBootAware="true"
             android:exported="true"
             android:permission="android.permission.BROADCAST_WAP_PUSH">
             <intent-filter>
@@ -90,6 +93,29 @@
         </service>
 
         <receiver android:name=".sms.SmsStatusReceiver" android:exported="false" />
+
+        <!-- Reboot (including before first unlock) and app updates: catch-up recovery pass. -->
+        <receiver
+            android:name=".sms.BootReceiver"
+            android:directBootAware="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Sent by Android to the old and new default SMS app when the default changes. -->
+        <receiver
+            android:name=".sms.DefaultSmsChangedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.provider.action.DEFAULT_SMS_PACKAGE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver android:name=".sms.RecoveryAlarmReceiver" android:exported="false" />
         <receiver android:name=".notify.NotificationActionReceiver" android:exported="false" />
     </application>
 </manifest>

@@ -17,9 +17,11 @@ class MmsWapPushReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.WAP_PUSH_DELIVER_ACTION) return
         val app = context.applicationContext as SmsCoreApp
+        // Before the first unlock, journal into device-protected storage (Direct Boot).
+        val unlocked = app.ensureReady()
         try {
             val data = intent.getByteArrayExtra("data") ?: error("No WAP payload")
-            app.journal.write(
+            (if (unlocked) app.journal else app.lockedJournal).write(
                 JSONObject().put("kind", "MMS_WAP_ONLY")
                     .put("data", Base64.encodeToString(data, Base64.NO_WRAP))
                     .put("sub_id", SmsDeliverReceiver.subscriptionFrom(intent))
@@ -29,6 +31,6 @@ class MmsWapPushReceiver : BroadcastReceiver() {
         } catch (e: Exception) {
             app.health.error("mms_error", e.javaClass.simpleName)
         }
-        app.notifications.showMmsUnsupported()
+        if (unlocked) app.notifications.showMmsUnsupported() else DirectBoot.showLockedMms(context)
     }
 }

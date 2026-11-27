@@ -38,6 +38,18 @@ val runtimePermissions: List<String> = buildList {
     if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
 }
 
+/** Hard-restricted for sideloaded apps on Android 13+ ("restricted settings"). */
+val smsPermissions = setOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS)
+
+fun Context.openAppInfo() {
+    runCatching {
+        startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+}
+
 fun Context.missingPermissions(): List<String> =
     runtimePermissions.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
 
@@ -54,8 +66,18 @@ fun DefaultAppCard(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val state = remember { RoleState() }
     var warn by remember { mutableStateOf(false) }
-    val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { state.version++ }
-    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { state.version++ }
+    var restrictedHelp by remember { mutableStateOf(false) }
+    val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        state.version++
+        // Android 13+ blocks SMS permissions for apps installed from an APK file
+        // ("App was denied access"). If the role did not stick, explain the way out.
+        if (!app.isDefaultSmsApp()) restrictedHelp = true
+    }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        state.version++
+        val smsDenied = result.filterKeys { it in smsPermissions }.any { !it.value }
+        if (smsDenied) restrictedHelp = true
+    }
 
     // Re-check when returning from system settings (the role can change outside the app).
     LifecycleResumeEffect(Unit) {
@@ -70,13 +92,30 @@ fun DefaultAppCard(modifier: Modifier = Modifier) {
             Row(Modifier.padding(top = 12.dp)) {
                 Button(onClick = { warn = true }) { Text(stringResource(R.string.default_set)) }
             }
+            TextButton(onClick = { restrictedHelp = true }) { Text(stringResource(R.string.restricted_link)) }
         }
     } else if (missing.isNotEmpty()) {
         InfoCard(stringResource(R.string.perm_title), stringResource(R.string.perm_body), modifier, warning = true) {
             Row(Modifier.padding(top = 12.dp)) {
                 Button(onClick = { permLauncher.launch(missing.toTypedArray()) }) { Text(stringResource(R.string.perm_grant)) }
             }
+            TextButton(onClick = { restrictedHelp = true }) { Text(stringResource(R.string.restricted_link)) }
         }
+    }
+
+    if (restrictedHelp) {
+        AlertDialog(
+            onDismissRequest = { restrictedHelp = false },
+            title = { Text(stringResource(R.string.restricted_title)) },
+            text = { Text(stringResource(R.string.restricted_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    restrictedHelp = false
+                    ctx.openAppInfo()
+                }) { Text(stringResource(R.string.restricted_open)) }
+            },
+            dismissButton = { TextButton(onClick = { restrictedHelp = false }) { Text(stringResource(R.string.action_close)) } },
+        )
     }
 
     if (warn) {

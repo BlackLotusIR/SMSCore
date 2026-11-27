@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3 (versionCode 3), lab build: Direct Boot and safe background delivery
+
+### New
+- **Direct Boot.** The SMS and MMS receivers now run before the first unlock after a reboot. A message delivered then is journaled in device-protected storage, saved to the Android SMS store, and shown as a content-free notification. Guard checks it after unlock (save first, filter later). On unlock the Direct Boot journal is moved into the main journal and replayed if needed.
+- **Reboot, update and role events.** A boot receiver (locked boot, boot completed) and an app-update receiver run a catch-up recovery pass. SMS Core now notices when another app becomes the default SMS app, records it, and shows a notification that leads back to setup.
+- **No waiting for the next app start.** When a recovery record is too fresh to replay safely, or a replay fails, an inexact alarm runs another pass about 45 seconds later.
+- **"App was denied access" help.** If Android blocks the SMS role or permissions (restricted settings for apps installed from an APK file), the setup card explains how to allow them and opens App info.
+- **Diagnostics:** battery usage (optimized or unrestricted), background restriction, app standby bucket, messages saved before unlock that are waiting for Guard, and counters `received_locked`, `saved_locked`, `locked_filtered`, `boot_locked`, `boot_completed`, `app_updated`, `role_gained`, `role_lost`.
+- **New app icon** ("Shield Bubble"), with a monochrome layer for themed icons and a matching notification icon.
+
+### Changed
+- Diagnostic counters moved to device-protected storage so they also work before unlock. Existing V0.2 counts are merged automatically on first start (added, not reset).
+- App components are created only once the user is unlocked. This is internal; nothing changes for the user.
+
+### Incompatible changes
+None. Upgrades in place from 0.2 when signed with the same key. Journal format unchanged (adds an optional `locked` field).
+
+### Known limitations
+- Direct Boot behavior is implemented but **not yet device-tested**.
+- MMS and backup/restore are still missing (planned for V0.5 and V0.4).
+
+
 ## 0.2 (versionCode 2), lab build
 
 Built on the V0.1 source snapshot. The package name, receive path design, journal format and diagnostic counter names are kept.

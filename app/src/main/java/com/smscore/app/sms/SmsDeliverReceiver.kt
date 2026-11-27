@@ -8,6 +8,7 @@ import android.provider.Telephony
 import android.telephony.SubscriptionManager
 import android.util.Base64
 import com.smscore.app.SmsCoreApp
+import com.smscore.app.data.SmsRepository
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -21,6 +22,10 @@ import java.io.File
  *  3. Retire the journal record once the insert returned a row.
  *  4. Only then run Guard and post notifications, in bounded async work.
  * Guard can only hide a saved message; it can never stop it being saved.
+ *
+ * Direct Boot (V0.3): if the delivery arrives before the first unlock, the journal
+ * record goes to device-protected storage, the message is still saved into the
+ * Android SMS store, and Guard runs after unlock. The notification shows no content.
  */
 class SmsDeliverReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -28,6 +33,9 @@ class SmsDeliverReceiver : BroadcastReceiver() {
         val app = context.applicationContext as SmsCoreApp
         val health = app.health
         health.count("received")
+        val unlocked = app.ensureReady()
+        if (!unlocked) health.count("received_locked")
+        val journal = if (unlocked) app.journal else app.lockedJournal
 
         var record: File? = null
         val address: String
@@ -53,18 +61,39 @@ class SmsDeliverReceiver : BroadcastReceiver() {
             data.put("pdus", JSONArray().apply { pdus?.forEach { if (it is ByteArray) put(Base64.encodeToString(it, Base64.NO_WRAP)) } })
             data.put("format", intent.getStringExtra("format") ?: "")
             try {
-                record = app.journal.write(data)
+                if (!unlocked) data.put("locked", true)
+                record = journal.write(data)
             } catch (e: Exception) {
                 health.error("journal_error", e.javaClass.simpleName)
             }
 
-            val uri = app.sms.insertIncoming(address, body, now, dateSent, sub) ?: error("Provider returned null")
+            val uri = SmsRepository.insertIncoming(context.contentResolver, address, body, now, dateSent, sub)
+                ?: error("Provider returned null")
             smsId = ContentUris.parseId(uri)
             health.count("saved")
-            if (record != null && !app.journal.retireFile(record)) health.count("journal_cleanup_error")
+            if (!unlocked) {
+                health.count("saved_locked")
+                DirectBoot.addSaved(context, smsId) // id only, so Guard can check it after unlock
+            }
+            if (record != null && !journal.retireFile(record)) {
+                health.count("journal_cleanup_error")
+                if (unlocked) Recovery.scheduleFollowUp(context)
+            }
         } catch (e: Exception) {
             health.error("receive_error", e.javaClass.simpleName)
-            app.notifications.showStorageWarning(recoveryCopyKept = record != null)
+            if (unlocked) {
+                app.notifications.showStorageWarning(recoveryCopyKept = record != null)
+                if (record != null) Recovery.scheduleFollowUp(context)
+            } else {
+                DirectBoot.showLockedStorageWarning(context, recoveryCopyKept = record != null)
+            }
+            return
+        }
+
+        if (!unlocked) {
+            // Rules, contacts and settings are not readable yet. Keep the message and
+            // show a content-free notification; Guard runs after unlock.
+            DirectBoot.showLockedNewMessage(context, DirectBoot.savedIds(context).size)
             return
         }
 

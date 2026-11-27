@@ -267,21 +267,8 @@ class SmsRepository(
     fun threadIdFor(addresses: Collection<String>): Long =
         Telephony.Threads.getOrCreateThreadId(context, addresses.toSet())
 
-    fun insertIncoming(address: String, body: String, date: Long, dateSent: Long, subId: Int, read: Boolean = false): Uri? {
-        val values = ContentValues().apply {
-            put(Telephony.Sms.ADDRESS, address)
-            put(Telephony.Sms.BODY, body)
-            put(Telephony.Sms.DATE, date)
-            put(Telephony.Sms.DATE_SENT, dateSent)
-            put(Telephony.Sms.READ, if (read) 1 else 0)
-            put(Telephony.Sms.SEEN, if (read) 1 else 0)
-            put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
-            // Unknown SIM stays unknown: never guess a subscription.
-            if (subId >= 0) put(Telephony.Sms.SUBSCRIPTION_ID, subId)
-        }
-        // Exceptions propagate: the caller must know the message was not saved.
-        return resolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)
-    }
+    fun insertIncoming(address: String, body: String, date: Long, dateSent: Long, subId: Int, read: Boolean = false): Uri? =
+        insertIncoming(resolver, address, body, date, dateSent, subId, read)
 
     /** Finds an incoming row written from a journal record (same address, receive time and text). */
     fun findIncoming(address: String, date: Long, body: String): List<Long> {
@@ -451,5 +438,25 @@ class SmsRepository(
             Telephony.Mms._ID, Telephony.Mms.THREAD_ID, Telephony.Mms.DATE, Telephony.Mms.MESSAGE_BOX,
             Telephony.Mms.READ, Telephony.Mms.SUBSCRIPTION_ID,
         )
+
+        /** Usable before the first unlock: needs only a ContentResolver. */
+        fun insertIncoming(
+            resolver: android.content.ContentResolver, address: String, body: String,
+            date: Long, dateSent: Long, subId: Int, read: Boolean = false,
+        ): Uri? {
+            val values = ContentValues().apply {
+                put(Telephony.Sms.ADDRESS, address)
+                put(Telephony.Sms.BODY, body)
+                put(Telephony.Sms.DATE, date)
+                put(Telephony.Sms.DATE_SENT, dateSent)
+                put(Telephony.Sms.READ, if (read) 1 else 0)
+                put(Telephony.Sms.SEEN, if (read) 1 else 0)
+                put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
+                // Unknown SIM stays unknown: never guess a subscription.
+                if (subId >= 0) put(Telephony.Sms.SUBSCRIPTION_ID, subId)
+            }
+            // Exceptions propagate: the caller must know the message was not saved.
+            return resolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)
+        }
     }
 }

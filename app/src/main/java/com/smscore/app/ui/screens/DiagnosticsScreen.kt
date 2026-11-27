@@ -39,6 +39,7 @@ import com.smscore.app.ui.components.app
 import com.smscore.app.ui.components.fullTime
 import com.smscore.app.ui.components.live
 import com.smscore.app.ui.components.missingPermissions
+import com.smscore.app.ui.components.openAppInfo
 import com.smscore.app.ui.components.runtimePermissions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -59,14 +60,22 @@ private data class Diag(
     val lastErrorTime: Long,
     val lastActivity: Long,
     val audit: List<String>,
+    val batteryUnrestricted: Boolean,
+    val backgroundRestricted: Boolean,
+    val standbyBucket: String,
+    val lockedWaiting: Int,
 ) {
     /** Healthy only when nothing critical is unresolved. */
-    val healthy get() = isDefault && missing.isEmpty() && notificationsOn && pendingSms == 0 && pendingMms == 0 && unreadable == 0
+    val healthy get() = isDefault && missing.isEmpty() && notificationsOn && pendingSms == 0 && pendingMms == 0 && unreadable == 0 &&
+        !backgroundRestricted
 }
 
 private fun collect(ctx: android.content.Context): Diag {
     val a = SmsCoreApp.instance
-    val pending = a.journal.pending()
+    val pending = a.recovery.pending()
+    val pm = ctx.getSystemService(android.os.PowerManager::class.java)
+    val am = ctx.getSystemService(android.app.ActivityManager::class.java)
+    val usm = ctx.getSystemService(android.app.usage.UsageStatsManager::class.java)
     val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
     return Diag(
         isDefault = a.isDefaultSmsApp(),
@@ -77,13 +86,26 @@ private fun collect(ctx: android.content.Context): Diag {
         perSim = a.health.allPerSim(),
         pendingSms = pending.count { it.kind == "SMS" },
         pendingMms = pending.count { it.kind != "SMS" },
-        unreadable = a.journal.unreadableCount(),
+        unreadable = a.recovery.unreadableCount(),
         quarantined = a.db.quarantineCount(),
         lastError = a.health.lastError(),
         lastErrorTime = a.health.lastErrorTime(),
         lastActivity = a.health.lastActivity(),
         audit = a.db.auditLog(30).map { "${it.kind}: ${it.detail}" },
+        batteryUnrestricted = pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true,
+        backgroundRestricted = am?.isBackgroundRestricted == true,
+        standbyBucket = bucketName(usm?.appStandbyBucket ?: -1),
+        lockedWaiting = com.smscore.app.sms.DirectBoot.savedIds(ctx).size,
     )
+}
+
+private fun bucketName(b: Int): String = when (b) {
+    android.app.usage.UsageStatsManager.STANDBY_BUCKET_ACTIVE -> "active"
+    android.app.usage.UsageStatsManager.STANDBY_BUCKET_WORKING_SET -> "working set"
+    android.app.usage.UsageStatsManager.STANDBY_BUCKET_FREQUENT -> "frequent"
+    android.app.usage.UsageStatsManager.STANDBY_BUCKET_RARE -> "rare"
+    45 -> "restricted"
+    else -> "unknown ($b)"
 }
 
 /** Sanitized report: counters and states only, never message text or phone numbers. */
@@ -98,6 +120,8 @@ private fun report(ctx: android.content.Context, d: Diag): String = buildString 
     appendLine("Active SIMs: ${d.sims.size}")
     appendLine("Pending recovery: SMS ${d.pendingSms}, MMS payloads ${d.pendingMms}, unreadable ${d.unreadable}")
     appendLine("Hidden by Guard: ${d.quarantined}")
+    appendLine("Saved before unlock, waiting for Guard: ${d.lockedWaiting}")
+    appendLine("Battery: ${if (d.batteryUnrestricted) "unrestricted" else "optimized"}, background restricted: ${d.backgroundRestricted}, standby bucket: ${d.standbyBucket}")
     d.counters.forEach { (k, v) -> appendLine("$k: $v") }
     d.perSim.forEach { (k, v) -> appendLine("$k: $v") }
     appendLine("Last error: ${d.lastError ?: "none"}")
@@ -151,6 +175,20 @@ fun DiagnosticsScreen(nav: NavController) {
                     }
                 }) { Text(stringResource(R.string.diag_retry)) }
             }
+
+            SectionHeader(stringResource(R.string.diag_background))
+            Line(stringResource(R.string.diag_battery), stringResource(if (x.batteryUnrestricted) R.string.diag_battery_unrestricted else R.string.diag_battery_optimized))
+            Line(stringResource(R.string.diag_bg_restricted), stringResource(if (x.backgroundRestricted) R.string.yes else R.string.no))
+            Line(stringResource(R.string.diag_standby), x.standbyBucket)
+            Line(stringResource(R.string.diag_locked_waiting), "${x.lockedWaiting}")
+            if (x.backgroundRestricted || x.standbyBucket == "restricted") Text(stringResource(R.string.diag_background_warning),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp))
+            Text(stringResource(R.string.diag_background_note), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+            OutlinedButton(
+                onClick = { ctx.openAppInfo() },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            ) { Text(stringResource(R.string.diag_open_app_info)) }
 
             SectionHeader(stringResource(R.string.diag_counters))
             x.counters.forEach { (k, v) -> Line(k.replace('_', ' '), "$v") }

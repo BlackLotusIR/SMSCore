@@ -2,9 +2,9 @@
 
 A native Android SMS messenger (Kotlin, Jetpack Compose) that can replace Samsung Messages or any other default SMS app, with **Guard**, a local, explainable spam filter.
 
-> **Status: V0.2 lab build.** Not for everyday use yet. Test on a spare phone or with non-essential SIMs only. See [Known limitations](#known-limitations).
+> **Status: V0.3 lab build.** Not for everyday use yet. Test on a spare phone or with non-essential SIMs only. See [Known limitations](#known-limitations).
 
-- Package: `com.smscore.app` · versionName `0.2` · versionCode `2`
+- Package: `com.smscore.app` · versionName `0.3` · versionCode `3`
 - Android 10+ (minSdk 29), compile/target SDK 35
 - No `INTERNET` permission, no ads, no telemetry, no cloud processing
 
@@ -73,7 +73,8 @@ Persian step-by-step instructions are in [`docs/TESTING_FA.md`](docs/TESTING_FA.
 ## Known limitations
 
 - **MMS is not supported.** Incoming MMS is not downloaded. As in V0.1, the raw WAP push payload is journaled and you are warned, but the picture or group message may be irretrievable from SMS Core. Sending to several people sends separate SMS (fan-out), not group MMS.
-- **Direct Boot is not implemented.** Behavior before the first unlock after a reboot is unverified.
+- **Direct Boot:** implemented (V0.3) but not yet verified on a device. On most devices Android holds incoming SMS until the first unlock and then delivers them; the Diagnostics counter `received_locked` shows whether this device delivered any while locked.
+- Apps installed from an APK file must be allowed once under App info > ⋮ > Allow restricted settings (Android 13+). The setup card explains this.
 - No encrypted backup/restore yet (planned for V0.4). No scheduled send, categories or app lock yet.
 - Sender and incoming SIM come from platform metadata. When the platform does not report the SIM it is shown as unknown, never guessed.
 - SIM-scoped rules use subscription IDs, which can change after a SIM swap.

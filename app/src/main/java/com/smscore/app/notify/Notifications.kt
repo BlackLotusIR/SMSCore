@@ -29,15 +29,7 @@ class Notifications(
 ) {
     private val nm: NotificationManager get() = requireNotNull(context.getSystemService(NotificationManager::class.java))
 
-    fun createChannels() {
-        nm.createNotificationChannels(
-            listOf(
-                NotificationChannel(CH_MESSAGES, context.getString(R.string.channel_messages), NotificationManager.IMPORTANCE_HIGH),
-                NotificationChannel(CH_GUARD, context.getString(R.string.channel_guard), NotificationManager.IMPORTANCE_LOW),
-                NotificationChannel(CH_ALERTS, context.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_HIGH),
-            )
-        )
-    }
+    fun createChannels() = createChannels(context)
 
     private fun canPost(): Boolean =
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED ||
@@ -194,7 +186,25 @@ class Notifications(
         )
     )
 
+    /** Opens SMS Core so the user can set it as the default SMS app again. */
+    fun showRoleLost() = simple(
+        ID_ROLE, CH_ALERTS, context.getString(R.string.notif_role_lost_title),
+        context.getString(R.string.notif_role_lost_text),
+    )
+
     companion object {
+        /** Safe before the first unlock: needs only resources and the notification service. */
+        fun createChannels(context: Context) {
+            requireNotNull(context.getSystemService(NotificationManager::class.java)).createNotificationChannels(
+                listOf(
+                    NotificationChannel(CH_MESSAGES, context.getString(R.string.channel_messages), NotificationManager.IMPORTANCE_HIGH),
+                    NotificationChannel(CH_GUARD, context.getString(R.string.channel_guard), NotificationManager.IMPORTANCE_LOW),
+                    NotificationChannel(CH_ALERTS, context.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_HIGH),
+                )
+            )
+        }
+
+        const val ID_ROLE = 9006
         const val CH_MESSAGES = "messages"
         const val CH_GUARD = "guard"
         const val CH_ALERTS = "alerts"

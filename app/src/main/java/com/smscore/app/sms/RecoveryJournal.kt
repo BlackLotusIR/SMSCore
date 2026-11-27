@@ -1,6 +1,5 @@
 package com.smscore.app.sms
 
-import android.content.Context
 import android.util.AtomicFile
 import org.json.JSONObject
 import java.io.File
@@ -8,14 +7,19 @@ import java.util.UUID
 
 /**
  * Crash-safe recovery journal, compatible with V0.1: one AtomicFile JSON record
- * per incoming delivery in files/recovery/. A record exists only while the
- * message has not been confirmed in the Android SMS store.
+ * per incoming delivery. A record exists only while the message has not been
+ * confirmed in the Android SMS store.
+ *
+ * Two instances exist (V0.3): the main journal in credential-encrypted storage
+ * (files/recovery/, as in V0.1), and a Direct Boot journal in device-protected
+ * storage used only before the first unlock. Records in the Direct Boot journal
+ * are moved to the main journal as soon as the user unlocks.
  *
  * V0.1 fields: kind, address, body, sub_id, date, date_sent, pdus.
- * V0.2 adds: v, event_id, attempts.
+ * V0.2 adds: v, event_id, attempts. V0.3 adds: locked.
  */
-class RecoveryJournal(context: Context) {
-    val dir: File = File(context.filesDir, "recovery").apply { mkdirs() }
+class RecoveryJournal(val dir: File) {
+    init { dir.mkdirs() }
 
     data class Record(val file: File, val json: JSONObject) {
         val kind: String get() = json.optString("kind")
@@ -50,19 +54,46 @@ class RecoveryJournal(context: Context) {
         }
     }
 
-    fun pending(): List<Record> = dir.listFiles()
-        ?.filter { it.name.endsWith(".json") }
-        ?.sortedBy { it.lastModified() }
-        ?.mapNotNull { f -> runCatching { Record(f, JSONObject(String(AtomicFile(f).readFully(), Charsets.UTF_8))) }.getOrNull() }
-        .orEmpty()
+    private fun files(): List<File> = dir.listFiles()?.filter { it.name.endsWith(".json") }.orEmpty()
+
+    fun pending(): List<Record> = files()
+        .sortedBy { it.lastModified() }
+        .mapNotNull { f -> runCatching { Record(f, JSONObject(String(AtomicFile(f).readFully(), Charsets.UTF_8))) }.getOrNull() }
 
     /** Files that exist but cannot be parsed. They are kept, never deleted automatically. */
-    fun unreadableCount(): Int = (dir.listFiles()?.count { it.name.endsWith(".json") } ?: 0) - pending().size
+    fun unreadableCount(): Int = files().size - pending().size
 
     fun retire(record: Record): Boolean = retireFile(record.file)
 
     fun retireFile(file: File): Boolean {
         AtomicFile(file).delete()
         return !file.exists()
+    }
+
+    /**
+     * Moves every record (readable or not, byte for byte) into [target]. A record is
+     * deleted here only after its copy in [target] was written completely.
+     * Returns the number of records moved.
+     */
+    fun moveAllTo(target: RecoveryJournal): Int {
+        var moved = 0
+        for (f in files()) {
+            try {
+                val bytes = AtomicFile(f).readFully()
+                val dest = AtomicFile(File(target.dir, f.name))
+                val s = dest.startWrite()
+                try {
+                    s.write(bytes)
+                    dest.finishWrite(s)
+                } catch (e: Exception) {
+                    dest.failWrite(s)
+                    throw e
+                }
+                if (retireFile(f)) moved++
+            } catch (_: Exception) {
+                // Leave the record where it is; the next unlock or boot tries again.
+            }
+        }
+        return moved
     }
 }

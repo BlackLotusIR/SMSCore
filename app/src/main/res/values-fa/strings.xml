@@ -263,6 +263,28 @@
     <string name="theme_light">روشن</string>
     <string name="theme_system">سیستم</string>
     <string name="thread_hide_hidden">پنهان کردن پیام‌های محافظ</string>
+    <string name="notif_role_lost_title">SMS Core دیگر برنامه پیش‌فرض پیامک نیست</string>
+    <string name="notif_role_lost_text">پیام‌های جدید اکنون به برنامه دیگری می‌روند. پیام‌های ذخیره‌شده دست‌نخورده می‌مانند. برای پیش‌فرض کردن دوباره SMS Core بزنید.</string>
+    <string name="restricted_link">اندروید می‌گوید «دسترسی برنامه رد شد»؟</string>
+    <string name="restricted_title">اجازه تنظیمات محدودشده</string>
+    <string name="restricted_body">اندروید برای برنامه‌هایی که از فایل APK (و نه از فروشگاه) نصب شده‌اند، مجوزهای پیامک را مسدود می‌کند. برای اجازه دادن یک‌باره:
+
+۱. پایین روی «باز کردن اطلاعات برنامه» بزنید.
+۲. روی ⋮ (بالا) و سپس «اجازه تنظیمات محدودشده» بزنید و تأیید کنید.
+۳. به SMS Core برگردید و دوباره امتحان کنید.
+
+به‌روزرسانی‌هایی که با همان کلید امضا شده‌اند معمولاً این اجازه را حفظ می‌کنند.</string>
+    <string name="restricted_open">باز کردن اطلاعات برنامه</string>
+    <string name="diag_background">پس‌زمینه و باتری</string>
+    <string name="diag_battery">مصرف باتری</string>
+    <string name="diag_battery_unrestricted">نامحدود</string>
+    <string name="diag_battery_optimized">بهینه‌شده</string>
+    <string name="diag_bg_restricted">محدودیت پس‌زمینه</string>
+    <string name="diag_standby">دسته آماده‌به‌کار</string>
+    <string name="diag_locked_waiting">ذخیره‌شده پیش از باز کردن قفل، در انتظار محافظ</string>
+    <string name="diag_background_warning">اندروید SMS Core را در پس‌زمینه محدود کرده است. ممکن است پیامک‌های ورودی با تأخیر برسند. در اطلاعات برنامه &gt; باتری، گزینه «نامحدود» را انتخاب کنید.</string>
+    <string name="diag_background_note">اندروید معمولاً حتی با بهینه‌سازی باتری اجازه دریافت پیام را به برنامه پیش‌فرض پیامک می‌دهد. اگر پیام‌ها دیر می‌رسند، مصرف باتری را روی «نامحدود» بگذارید.</string>
+    <string name="diag_open_app_info">باز کردن اطلاعات برنامه</string>
     <plurals name="confirm_send_group">
         <item quantity="one">این یک پیامک جداگانه برای %d گیرنده می‌فرستد.</item>
         <item quantity="other">این برای هر یک از %d گیرنده یک پیامک جداگانه می‌فرستد. پاسخ‌ها در گفتگوهای جداگانه می‌آیند. این MMS گروهی نیست.</item>
@@ -306,5 +328,9 @@
     <plurals name="thread_hidden">
         <item quantity="one">%d پیام توسط محافظ پنهان شده · نمایش</item>
         <item quantity="other">%d پیام توسط محافظ پنهان شده · نمایش</item>
+    </plurals>
+    <plurals name="notif_locked_text">
+        <item quantity="one">%d پیام رسید. برای خواندن، قفل را باز کنید.</item>
+        <item quantity="other">%d پیام رسید. برای خواندن، قفل را باز کنید.</item>
     </plurals>
 </resources>
