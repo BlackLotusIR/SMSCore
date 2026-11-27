@@ -1,12 +1,13 @@
-# Validation report, V0.4
+# Validation report, V0.5
 
 | Item | Result | Evidence |
 |---|---|---|
 | Guard unit tests (`./gradlew :guard:test`) | **Passed**: 21 tests, 0 failures | Re-run in GitHub Actions for this commit |
 | Backup format unit tests (`./gradlew :backup:test`) | **Passed locally**: 15 tests, 0 failures (round trip incl. Persian, emoji and 20,000-char text, 5,000 messages; wrong password; flipped bytes across header and ciphertext; truncation; non-backup file; newer format; short password; restore planning with identical messages and repeated restore) | Kotlin 2.1.0, JDK 21; also run in CI |
+| MMS PDU unit tests (`./gradlew :mms:test`) | **Passed locally**: 8 tests, 0 failures (notification-ind built byte-by-byte from the spec; send-conf; send-req round trip with Persian text, subject and emoji; retrieve-conf with unknown headers; notify-resp; 200 KB part; truncated input) | Also run in CI |
 | Kotlin type-check of all app code against the Android 15 API (API 35) | **Passed** | Same JVM harness as V0.2 (Compose desktop 1.7.3 plus stubs). Not an Android build. |
 | Android Gradle build (`:app:assembleDebug`, AGP 8.7.3) | See the GitHub Actions run for this commit | Real result, with APK SHA-256 in the log |
-| Real-device tests | V0.3/V0.3.1: Samsung SM-S918B, Android 17, two SIMs. 20 received, 20 saved, 0 receive errors; 2 locked reboots with 0 SMS delivered while locked (Android held them until unlock); owner reported "all is ok" after V0.3.1, including SIM 2. V0.2: first test on Samsung SM-S918B, Android 17 (API 37), one SIM. 4 received, 4 saved, 0 errors, 1 send confirmed, Guard hide and restore worked. **V0.4 not yet device-tested.** | Owner's sanitized Diagnostics report |
+| Real-device tests | V0.3/V0.3.1: Samsung SM-S918B, Android 17, two SIMs. 20 received, 20 saved, 0 receive errors; 2 locked reboots with 0 SMS delivered while locked (Android held them until unlock); owner reported "all is ok" after V0.3.1, including SIM 2. V0.2: first test on Samsung SM-S918B, Android 17 (API 37), one SIM. 4 received, 4 saved, 0 errors, 1 send confirmed, Guard hide and restore worked. V0.4: owner's report shows 1 verified backup and 7 SMS restored with 0 failures. **V0.5 (MMS) not yet device-tested.** | Owner's sanitized Diagnostics report |
 
 ## V0.3 items that need a device
 
@@ -31,3 +32,13 @@ Not tested at all: dual-SIM, multipart delivery, provider failures injected arou
 | Real restore | Delete one test conversation, restore | Only that conversation's messages come back, once; hidden ones return to Spam |
 | Restore twice | Restore the same file again | 0 added |
 | Rollback | See docs/TESTING_FA.md | Messages stay in the Android SMS store |
+
+## V0.5 items that need a device
+
+| Test | How | Expected |
+|---|---|---|
+| Receive picture MMS | Send a picture from another phone (mobile data on) | Placeholder appears, then the picture within a minute; `mms_downloaded` increases |
+| Data off | Turn mobile data off, receive an MMS | "Download failed" with Retry; turn data on and tap Retry |
+| Send picture | Attach a photo and send on each SIM | Arrives on the other phone; `mms_sent` increases |
+| Group MMS | Receive a group MMS (3+ people) | One conversation with all participants |
+| Locked boot | Reboot, do not unlock, receive an MMS, then unlock | Downloads after unlock |

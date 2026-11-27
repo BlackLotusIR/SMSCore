@@ -28,6 +28,10 @@ data class AppSettings(
     val dynamicColor: Boolean = false,
     val confirmBeforeSend: Boolean = false,
     val labWarningAccepted: Boolean = false,
+    /** Download MMS automatically when they arrive (needs mobile data). */
+    val autoDownloadMms: Boolean = true,
+    /** Several recipients: one group MMS instead of separate SMS. */
+    val groupMms: Boolean = false,
 )
 
 class Prefs(context: Context) {
@@ -49,6 +53,8 @@ class Prefs(context: Context) {
         dynamicColor = sp.getBoolean("dynamic_color", false),
         confirmBeforeSend = sp.getBoolean("confirm_send", false),
         labWarningAccepted = sp.getBoolean("lab_warning", false),
+        autoDownloadMms = sp.getBoolean("mms_auto_download", true),
+        groupMms = sp.getBoolean("group_mms", false),
     )
 
     @Synchronized
@@ -65,6 +71,8 @@ class Prefs(context: Context) {
             .putBoolean("dynamic_color", s.dynamicColor)
             .putBoolean("confirm_send", s.confirmBeforeSend)
             .putBoolean("lab_warning", s.labWarningAccepted)
+            .putBoolean("mms_auto_download", s.autoDownloadMms)
+            .putBoolean("group_mms", s.groupMms)
             .apply()
         _settings.value = s
     }

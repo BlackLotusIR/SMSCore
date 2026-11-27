@@ -50,6 +50,7 @@ class Recovery(
     fun afterStartOrUnlock() {
         runCatching { reconcile() }
         runCatching { filterLockedSaves() }
+        runCatching { (context.applicationContext as com.smscore.app.SmsCoreApp).mms.downloadPending() }
     }
 
     /** Pending records in both journals (the Direct Boot one is normally empty once unlocked). */
@@ -62,7 +63,22 @@ class Recovery(
         var recovered = 0; var reconciled = 0; var failed = 0; var waiting = 0; var tooFresh = false
         if (!isDefault()) return Result(0, 0, 0, journal.pending().size)
         for (r in journal.pending()) {
-            if (r.kind != "SMS") { waiting++; continue } // e.g. MMS_WAP_ONLY: cannot be replayed yet
+            if (r.kind == MmsWapPushReceiver.KIND) {
+                // V0.5: MMS notifications journaled earlier (also by V0.1-V0.4) are saved as placeholders now.
+                if (!manual && r.ageMillis < MIN_AGE_MILLIS) { waiting++; tooFresh = true; continue }
+                try {
+                    val bytes = android.util.Base64.decode(r.json.optString("data"), android.util.Base64.NO_WRAP)
+                    MmsWapPushReceiver.saveNotification(context, bytes, r.subId, r.date)
+                    if (journal.retire(r)) { recovered++; health.count("mms_recovered") }
+                } catch (e: com.smscore.mms.PduException) {
+                    waiting++ // unreadable push: keep the record for inspection, never discard it
+                } catch (e: Exception) {
+                    failed++
+                    health.error("recovery_failed", e.javaClass.simpleName)
+                }
+                continue
+            }
+            if (r.kind != "SMS") { waiting++; continue }
             if (!manual && r.attempts >= MAX_AUTO_ATTEMPTS) { waiting++; continue }
             if (!manual && r.ageMillis < MIN_AGE_MILLIS) { waiting++; tooFresh = true; continue }
             try {

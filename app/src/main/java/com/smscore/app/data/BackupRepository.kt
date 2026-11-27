@@ -203,7 +203,8 @@ class BackupRepository(
         .put("guard_enabled", s.guard.enabled).put("protect_contacts", s.guard.protectContacts).put("protect_otp", s.guard.protectOtp)
         .put("notify_quarantined", s.notifyQuarantined).put("delivery_reports", s.deliveryReports)
         .put("preview", s.preview.name).put("theme", s.themeMode.name).put("dynamic_color", s.dynamicColor)
-        .put("confirm_send", s.confirmBeforeSend).toString()
+        .put("confirm_send", s.confirmBeforeSend)
+        .put("mms_auto_download", s.autoDownloadMms).put("group_mms", s.groupMms).toString()
 
     private fun settingsFrom(json: String, cur: AppSettings): AppSettings {
         val o = JSONObject(json)
@@ -219,6 +220,8 @@ class BackupRepository(
             themeMode = ThemeMode.entries.firstOrNull { it.name == o.optString("theme") } ?: cur.themeMode,
             dynamicColor = o.optBoolean("dynamic_color", cur.dynamicColor),
             confirmBeforeSend = o.optBoolean("confirm_send", cur.confirmBeforeSend),
+            autoDownloadMms = o.optBoolean("mms_auto_download", cur.autoDownloadMms),
+            groupMms = o.optBoolean("group_mms", cur.groupMms),
         )
     }
 

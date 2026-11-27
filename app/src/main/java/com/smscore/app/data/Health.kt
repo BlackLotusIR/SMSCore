@@ -81,6 +81,8 @@ class Health(context: Context) {
             "send_requested", "send_confirmed", "send_failed", "send_partial_failed", "send_error",
             "send_status_error", "delivered", "delivery_failed",
             "notification_error", "mms_unsupported", "mms_error",
+            "mms_received", "mms_download_started", "mms_downloaded", "mms_download_failed", "mms_recovered",
+            "mms_send_requested", "mms_sent", "mms_send_failed",
             "boot_locked", "boot_completed", "app_updated", "role_gained", "role_lost",
             "backup_verified", "backup_unverified", "restored_sms", "restore_failed",
         )

@@ -116,6 +116,14 @@
         </receiver>
 
         <receiver android:name=".sms.RecoveryAlarmReceiver" android:exported="false" />
+
+        <!-- MMS: results from Android's MMS service, and the PDU files it reads/writes. -->
+        <receiver android:name=".mms.MmsResultReceiver" android:exported="false" />
+        <provider
+            android:name=".mms.MmsFileProvider"
+            android:authorities="${applicationId}.mmsfiles"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <receiver android:name=".notify.NotificationActionReceiver" android:exported="false" />
     </application>
 </manifest>

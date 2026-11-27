@@ -45,6 +45,7 @@ class SmsCoreApp : Application() {
     lateinit var lockedJournal: RecoveryJournal private set
     lateinit var recovery: Recovery private set
     lateinit var backup: BackupRepository private set
+    lateinit var mms: com.smscore.app.mms.MmsManager private set
 
     @Volatile private var ready = false
 
@@ -87,6 +88,7 @@ class SmsCoreApp : Application() {
             sender = SmsSender(this, sms, db, prefs, health)
             journal = RecoveryJournal(java.io.File(filesDir, "recovery"))
             backup = BackupRepository(this, db, prefs, sms, health)
+            mms = com.smscore.app.mms.MmsManager(this, health, notifications) { prefs.current.autoDownloadMms }
             recovery = Recovery(this, journal, lockedJournal, sms, guard, health, notifications, prefs, db)
             ready = true
         }

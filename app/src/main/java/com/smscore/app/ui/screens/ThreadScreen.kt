@@ -9,6 +9,13 @@ import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -102,6 +109,11 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
     var retryFor by remember { mutableStateOf<Message?>(null) }
     var details by remember { mutableStateOf<Message?>(null) }
     var sending by remember { mutableStateOf(false) }
+    var attachments by remember(threadId) { mutableStateOf(listOf<Uri>()) }
+    var viewing by remember { mutableStateOf<Uri?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) attachments = (attachments + uri).takeLast(MAX_ATTACHMENTS)
+    }
 
     val addresses = conversation?.addresses ?: messages.map { it.address }.distinct()
     val title = conversation?.title ?: addresses.joinToString(", ")
@@ -130,11 +142,12 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
         if (sending) return
         sending = true
         val body = text
+        val images = attachments
         scope.launch {
-            val r = withContext(Dispatchers.IO) { app.sender.send(addresses, body, sub) }
+            val r = withContext(Dispatchers.IO) { app.sender.send(addresses, body, sub, images) }
             sending = false
             when (r) {
-                is SendResult.Submitted -> { text = ""; app.appScope.launch { app.db.setDraft(threadId, null) } }
+                is SendResult.Submitted -> { text = ""; attachments = emptyList(); app.appScope.launch { app.db.setDraft(threadId, null) } }
                 is SendResult.Failed -> Toast.makeText(ctx, sendErrorText(ctx, r.error), Toast.LENGTH_LONG).show()
             }
         }
@@ -182,6 +195,9 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
             Composer(
                 text = text, onText = { text = it }, sims = sims, sub = sub, onSub = { chosenSub = it },
                 multiSim = multiSim, sending = sending,
+                attachments = attachments,
+                onAttach = { picker.launch("image/*") },
+                onRemoveAttachment = { u -> attachments = attachments - u },
                 onSend = {
                     when {
                         multiSim && sub < 0 -> Toast.makeText(ctx, R.string.err_choose_sim, Toast.LENGTH_LONG).show()
@@ -203,6 +219,14 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
                     onLongClick = { actionsFor = m },
                     onRetry = { retryFor = m },
                     onRestore = { app.appScope.launch { app.db.release(listOf(m.id)); app.health.count("restored") } },
+                    onDownload = {
+                        app.appScope.launch {
+                            if (!app.mms.download(m.id)) withContext(Dispatchers.Main) {
+                                Toast.makeText(ctx, R.string.mms_download_cannot_start, Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    },
+                    onOpenImage = { viewing = it },
                 )
             }
             if (hiddenCount > 0) item {
@@ -263,7 +287,7 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
             text = {
                 val sim = sims.firstOrNull { it.subscriptionId == sub }
                 Text(
-                    (if (addresses.size > 1) pluralStringResource(R.plurals.confirm_send_group, addresses.size, addresses.size) + "\n\n" else "") +
+                    (if (addresses.size > 1) (if (app.prefs.current.groupMms) pluralStringResource(R.plurals.confirm_send_group_mms, addresses.size, addresses.size) else pluralStringResource(R.plurals.confirm_send_group, addresses.size, addresses.size)) + "\n\n" else "") +
                         stringResource(R.string.confirm_send_to, addresses.joinToString(", ")) +
                         (sim?.let { "\n" + it.shortLabel + " · " + it.label } ?: "") + "\n" + stringResource(R.string.confirm_send_charges)
                 )
@@ -273,6 +297,7 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
         )
     }
 
+    viewing?.let { uri -> ImageViewer(uri) { viewing = null } }
     retryFor?.let { m ->
         RetryDialog(m, sims, defaultSub = if (m.subscriptionId in activeIds) m.subscriptionId else sub, onDismiss = { retryFor = null }) { chosen ->
             retryFor = null
@@ -323,6 +348,7 @@ fun sendErrorText(ctx: android.content.Context, e: com.smscore.app.sms.SendError
         com.smscore.app.sms.SendError.SIM_NOT_ACTIVE -> R.string.err_sim_not_active
         com.smscore.app.sms.SendError.STORAGE -> R.string.err_storage
         com.smscore.app.sms.SendError.PLATFORM -> R.string.err_send_generic
+        com.smscore.app.sms.SendError.TOO_LARGE -> R.string.err_too_large
     }
 )
 
@@ -340,7 +366,10 @@ fun statusText(ctx: android.content.Context, m: Message): String = when (m.deliv
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Bubble(m: Message, sim: SimCard?, onLongClick: () -> Unit, onRetry: () -> Unit, onRestore: () -> Unit) {
+private fun Bubble(
+    m: Message, sim: SimCard?, onLongClick: () -> Unit, onRetry: () -> Unit, onRestore: () -> Unit,
+    onDownload: () -> Unit = {}, onOpenImage: (Uri) -> Unit = {},
+) {
     val ctx = LocalContext.current
     val incoming = m.box.isIncoming
     val failed = m.delivery == DeliveryStatus.FAILED || m.delivery == DeliveryStatus.UNKNOWN
@@ -361,9 +390,10 @@ private fun Bubble(m: Message, sim: SimCard?, onLongClick: () -> Unit, onRetry: 
             modifier = Modifier.widthIn(max = 320.dp).combinedClickable(onClick = { if (failed) onRetry() }, onLongClick = onLongClick),
         ) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 9.dp)) {
-                m.parts.filter { it.contentType.startsWith("image/") }.forEach { MmsImage(it.uri) }
+                m.mmsPending?.let { MmsPendingContent(it, onDownload) }
+                m.parts.filter { it.contentType.startsWith("image/") }.forEach { p -> MmsImage(p.uri) { onOpenImage(p.uri) } }
                 if (m.body.isNotEmpty()) Text(m.body, style = MaterialTheme.typography.bodyLarge)
-                else if (m.isMms && m.parts.none { it.contentType.startsWith("image/") }) Text(stringResource(R.string.label_attachment), style = MaterialTheme.typography.bodyMedium)
+                else if (m.isMms && m.mmsPending == null && m.parts.none { it.contentType.startsWith("image/") }) Text(stringResource(R.string.label_attachment), style = MaterialTheme.typography.bodyMedium)
             }
         }
         Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -382,7 +412,7 @@ private fun Bubble(m: Message, sim: SimCard?, onLongClick: () -> Unit, onRetry: 
 }
 
 @Composable
-private fun MmsImage(uri: Uri) {
+private fun MmsImage(uri: Uri, onClick: () -> Unit = {}) {
     val ctx = LocalContext.current
     val bmp by produceState<ImageBitmap?>(null, uri) {
         value = withContext(Dispatchers.IO) {
@@ -393,18 +423,38 @@ private fun MmsImage(uri: Uri) {
             }.getOrNull()
         }
     }
-    bmp?.let { Image(it, stringResource(R.string.label_attachment), Modifier.widthIn(max = 280.dp).heightIn(max = 320.dp).padding(bottom = 6.dp), contentScale = ContentScale.Fit) }
+    bmp?.let {
+        Image(it, stringResource(R.string.label_attachment),
+            Modifier.widthIn(max = 280.dp).heightIn(max = 320.dp).padding(bottom = 6.dp).clickable(onClick = onClick),
+            contentScale = ContentScale.Fit)
+    }
 }
 
 @Composable
 private fun Composer(
     text: String, onText: (String) -> Unit, sims: List<SimCard>, sub: Int, onSub: (Int) -> Unit,
     multiSim: Boolean, sending: Boolean, onSend: () -> Unit,
+    attachments: List<Uri> = emptyList(), onAttach: () -> Unit = {}, onRemoveAttachment: (Uri) -> Unit = {},
 ) {
     var simMenu by remember { mutableStateOf(false) }
     Surface(tonalElevation = 2.dp) {
         Column(Modifier.navigationBarsPadding().imePadding().padding(8.dp)) {
+            if (attachments.isNotEmpty()) Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                attachments.forEach { u ->
+                    Box {
+                        AttachmentThumb(u)
+                        IconButton(onClick = { onRemoveAttachment(u) }, modifier = Modifier.size(28.dp).align(Alignment.TopEnd)) {
+                            Icon(Icons.Default.Close, stringResource(R.string.action_remove), tint = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+                Text(stringResource(R.string.mms_will_send), style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterVertically))
+            }
             Row(verticalAlignment = Alignment.Bottom) {
+                IconButton(onClick = onAttach, modifier = Modifier.size(52.dp)) {
+                    Icon(Icons.Default.AttachFile, stringResource(R.string.action_attach))
+                }
                 if (multiSim) {
                     Column {
                         val current = sims.firstOrNull { it.subscriptionId == sub }
@@ -433,7 +483,7 @@ private fun Composer(
                     shape = RoundedCornerShape(24.dp),
                 )
                 Spacer(Modifier.size(8.dp))
-                FilledIconButton(onClick = onSend, enabled = text.isNotBlank() && !sending, modifier = Modifier.size(52.dp)) {
+                FilledIconButton(onClick = onSend, enabled = (text.isNotBlank() || attachments.isNotEmpty()) && !sending, modifier = Modifier.size(52.dp)) {
                     Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.action_send))
                 }
             }
@@ -492,5 +542,72 @@ private fun RetryDialog(m: Message, sims: List<SimCard>, defaultSub: Int, onDism
         },
         confirmButton = { TextButton({ onRetry(sub) }, enabled = sims.size <= 1 || sub >= 0) { Text(stringResource(R.string.action_retry)) } },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+private const val MAX_ATTACHMENTS = 3
+
+@Composable
+private fun AttachmentThumb(uri: Uri) {
+    val ctx = LocalContext.current
+    val bmp by produceState<ImageBitmap?>(null, uri) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val o = android.graphics.BitmapFactory.Options().apply { inSampleSize = 8 }
+                ctx.contentResolver.openInputStream(uri)?.use { stream: java.io.InputStream -> android.graphics.BitmapFactory.decodeStream(stream, null, o)?.asImageBitmap() }
+            }.getOrNull()
+        }
+    }
+    Surface(shape = RoundedCornerShape(10.dp), modifier = Modifier.size(64.dp)) {
+        bmp?.let { Image(it, null, contentScale = ContentScale.Crop) }
+    }
+}
+
+/** Placeholder for an MMS that is announced but not downloaded yet. */
+@Composable
+private fun MmsPendingContent(p: com.smscore.app.data.MmsPending, onDownload: () -> Unit) {
+    val ctx = LocalContext.current
+    Column(Modifier.padding(bottom = 4.dp)) {
+        Text(stringResource(R.string.mms_title), style = MaterialTheme.typography.titleSmall)
+        val size = if (p.sizeBytes > 0) android.text.format.Formatter.formatShortFileSize(ctx, p.sizeBytes) else ""
+        Text(
+            when {
+                p.expired -> stringResource(R.string.mms_expired)
+                p.downloading -> stringResource(R.string.mms_downloading)
+                p.failed -> stringResource(R.string.mms_failed)
+                else -> stringResource(R.string.mms_not_downloaded)
+            } + if (size.isNotEmpty()) " · $size" else "",
+            style = MaterialTheme.typography.bodySmall,
+            color = if (p.failed || p.expired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (p.downloading) LinearProgressIndicator(Modifier.padding(top = 6.dp).widthIn(min = 120.dp))
+        else if (!p.expired) TextButton(onClick = onDownload) { Text(stringResource(if (p.failed) R.string.action_retry else R.string.mms_download)) }
+    }
+}
+
+/** Full-screen picture with a Save button (copies the file to a place the user picks). */
+@Composable
+private fun ImageViewer(uri: Uri, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/jpeg")) { target ->
+        if (target != null) app.appScope.launch {
+            val ok = runCatching {
+                ctx.contentResolver.openInputStream(uri)?.use { i -> ctx.contentResolver.openOutputStream(target)?.use { o -> i.copyTo(o) } }
+            }.isSuccess
+            withContext(Dispatchers.Main) { Toast.makeText(ctx, if (ok) R.string.mms_saved else R.string.mms_save_failed, Toast.LENGTH_SHORT).show() }
+        }
+    }
+    val bmp by produceState<ImageBitmap?>(null, uri) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                ctx.contentResolver.openInputStream(uri)?.use { stream: java.io.InputStream -> android.graphics.BitmapFactory.decodeStream(stream)?.asImageBitmap() }
+            }.getOrNull()
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        text = { bmp?.let { Image(it, stringResource(R.string.label_attachment), Modifier.fillMaxWidth(), contentScale = ContentScale.Fit) } },
+        confirmButton = { TextButton(onClose) { Text(stringResource(R.string.action_close)) } },
+        dismissButton = { TextButton({ saver.launch("SMSCore_${System.currentTimeMillis()}.jpg") }) { Text(stringResource(R.string.mms_save)) } },
     )
 }

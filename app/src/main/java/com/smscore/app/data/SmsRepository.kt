@@ -217,7 +217,18 @@ class SmsRepository(
     private fun mmsFrom(c: Cursor): Message {
         val id = c.getLong(c.getColumnIndexOrThrow(Telephony.Mms._ID))
         val box = MessageBox.fromMmsBox(c.getInt(c.getColumnIndexOrThrow(Telephony.Mms.MESSAGE_BOX)))
-        val parts = mmsParts(id)
+        val isNotification = c.getInt(c.getColumnIndexOrThrow(Telephony.Mms.MESSAGE_TYPE)) == 130
+        val parts = if (isNotification) emptyList() else mmsParts(id)
+        val app = context.applicationContext as com.smscore.app.SmsCoreApp
+        val pending = if (!isNotification) null else {
+            val st = runCatching { app.mms.downloadState(id) }.getOrNull()
+            MmsPending(
+                sizeBytes = c.getLong(c.getColumnIndexOrThrow(Telephony.Mms.MESSAGE_SIZE)),
+                expiresAt = c.getLong(c.getColumnIndexOrThrow(Telephony.Mms.EXPIRY)) * 1000L,
+                downloading = st == com.smscore.app.mms.MmsManager.DownloadState.RUNNING,
+                failed = st == com.smscore.app.mms.MmsManager.DownloadState.FAILED,
+            )
+        }
         return Message(
             id = id,
             threadId = c.getLong(c.getColumnIndexOrThrow(Telephony.Mms.THREAD_ID)),
@@ -227,9 +238,15 @@ class SmsRepository(
             date = c.getLong(c.getColumnIndexOrThrow(Telephony.Mms.DATE)) * 1000L,
             box = box,
             read = c.getInt(c.getColumnIndexOrThrow(Telephony.Mms.READ)) != 0,
-            delivery = DeliveryStatus.NONE,
+            delivery = when (box) {
+                MessageBox.SENT -> DeliveryStatus.SENT
+                MessageBox.OUTBOX -> DeliveryStatus.QUEUED
+                MessageBox.FAILED -> DeliveryStatus.FAILED
+                else -> DeliveryStatus.NONE
+            },
             subscriptionId = c.getInt(c.getColumnIndexOrThrow(Telephony.Mms.SUBSCRIPTION_ID)),
             isMms = true,
+            mmsPending = pending,
             parts = parts.filter { it.text == null || it.contentType != "text/plain" || it.text.isNotEmpty() },
         )
     }
@@ -436,7 +453,8 @@ class SmsRepository(
         )
         private val MMS_PROJECTION = arrayOf(
             Telephony.Mms._ID, Telephony.Mms.THREAD_ID, Telephony.Mms.DATE, Telephony.Mms.MESSAGE_BOX,
-            Telephony.Mms.READ, Telephony.Mms.SUBSCRIPTION_ID,
+            Telephony.Mms.READ, Telephony.Mms.SUBSCRIPTION_ID, Telephony.Mms.MESSAGE_TYPE, Telephony.Mms.MESSAGE_SIZE,
+            Telephony.Mms.EXPIRY,
         )
 
         /** Usable before the first unlock: needs only a ContentResolver. */

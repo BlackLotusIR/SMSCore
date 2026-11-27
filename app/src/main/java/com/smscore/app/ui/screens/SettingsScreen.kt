@@ -74,6 +74,14 @@ fun SettingsScreen(nav: NavController) {
                 app.prefs.update { it.copy(deliveryReports = on) }
             }
 
+            SectionHeader(stringResource(R.string.settings_mms))
+            ToggleRow(stringResource(R.string.settings_mms_auto), stringResource(R.string.settings_mms_auto_desc), s.autoDownloadMms) { on ->
+                app.prefs.update { it.copy(autoDownloadMms = on) }
+            }
+            ToggleRow(stringResource(R.string.settings_group_mms), stringResource(R.string.settings_group_mms_desc), s.groupMms) { on ->
+                app.prefs.update { it.copy(groupMms = on) }
+            }
+
             SectionHeader(stringResource(R.string.settings_notifications))
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 NotificationPreview.entries.forEach { p ->

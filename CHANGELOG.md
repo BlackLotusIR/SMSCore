@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5 (versionCode 6), lab build: MMS
+
+### New
+- **Receiving MMS, save first.** The WAP push is journaled, then the MMS notification is saved in the Android MMS store as a placeholder (it appears in the conversation as "MMS · Not downloaded yet · size"), and only then is the journal record retired. The download never decides whether the MMS is kept.
+- **Download through Android's MMS service** (`SmsManager.downloadMultimediaMessage`), so SMS Core still has no INTERNET permission. The full message (text, pictures, other parts, sender, recipients) is stored, then the placeholder is removed. The carrier is told the message was retrieved (M-NotifyResp.ind).
+- **Download button, retry and expiry.** If a download fails (e.g. mobile data off), the placeholder stays with Retry; an alert explains why. Expired MMS are marked as expired. Auto-download can be turned off in Settings > MMS.
+- **Recovery:** MMS notifications journaled by earlier versions (V0.1 to V0.4) or interrupted by a crash are turned into placeholders on the next start, so they can still be downloaded if the carrier has not expired them.
+- **Group MMS receive:** conversations include the sender and other recipients (your own number is removed when the SIM reports it).
+- **Sending pictures:** attach up to 3 pictures in a conversation. They are resized and compressed to fit the carrier's MMS size limit (300 KB if the carrier does not say). Stored in the outbox first, then sent; never retried automatically. Failed MMS show Retry.
+- **Optional group messaging** (Settings > MMS): with several recipients, send one group MMS instead of separate SMS. Off by default.
+- **Pictures:** tap to view full screen and save to a place you choose.
+- Notifications show "Picture" or "MMS" for messages without text.
+- Diagnostics counters: `mms_received`, `mms_download_started`, `mms_downloaded`, `mms_download_failed`, `mms_recovered`, `mms_send_requested`, `mms_sent`, `mms_send_failed`.
+- New `mms` module (pure Kotlin): MMS PDU reader/writer (M-Notification.ind, M-Retrieve.conf, M-Send.conf, M-Send.req, M-NotifyResp.ind) with 8 unit tests. Written for SMS Core; no third-party code.
+
+### Known limitations
+- Not yet device-tested; MMS behavior depends on the carrier (APN/MMSC settings come from the phone).
+- Guard does not filter MMS yet.
+- Backups still do not include MMS (planned).
+- Only pictures and text are displayed; other attachment types are stored but not shown.
+
+
 ## 0.4 (versionCode 5), lab build: encrypted backup and restore
 
 ### New

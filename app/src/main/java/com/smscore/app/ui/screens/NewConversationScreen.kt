@@ -198,7 +198,7 @@ fun NewConversationScreen(nav: NavController, initialTo: List<String>, initialBo
             text = {
                 val sim = sims.firstOrNull { it.subscriptionId == effectiveSub }
                 Text(
-                    (if (recipients.size > 1) pluralStringResource(R.plurals.confirm_send_group, recipients.size, recipients.size) + "\n\n" else "") +
+                    (if (recipients.size > 1) (if (app.prefs.current.groupMms) pluralStringResource(R.plurals.confirm_send_group_mms, recipients.size, recipients.size) else pluralStringResource(R.plurals.confirm_send_group, recipients.size, recipients.size)) + "\n\n" else "") +
                         stringResource(R.string.confirm_send_to, recipients.joinToString(", ")) +
                         (sim?.let { "\n${it.shortLabel} · ${it.label}" } ?: "") + "\n" + stringResource(R.string.confirm_send_charges)
                 )

@@ -52,6 +52,7 @@ enum class MessageBox { INBOX, SENT, OUTBOX, FAILED, DRAFT, QUEUED;
             2 -> SENT
             3 -> DRAFT
             4 -> OUTBOX
+            5 -> FAILED
             else -> INBOX
         }
     }
@@ -64,6 +65,17 @@ enum class MessageBox { INBOX, SENT, OUTBOX, FAILED, DRAFT, QUEUED;
 enum class DeliveryStatus { NONE, QUEUED, SENT, DELIVERED, FAILED, UNKNOWN }
 
 data class MmsPart(val uri: Uri, val contentType: String, val text: String?)
+
+/** An MMS that has been announced but not downloaded yet (placeholder in the MMS store). */
+data class MmsPending(
+    val sizeBytes: Long,
+    /** Epoch millis, or 0 when unknown. */
+    val expiresAt: Long,
+    val downloading: Boolean,
+    val failed: Boolean,
+) {
+    val expired: Boolean get() = expiresAt in 1 until System.currentTimeMillis()
+}
 
 data class Message(
     val id: Long,
@@ -82,6 +94,8 @@ data class Message(
     val partsTotal: Int = 0,
     val partsFailed: Int = 0,
     val quarantined: Boolean = false,
+    /** Set for MMS that still need downloading. */
+    val mmsPending: MmsPending? = null,
 ) {
     /** Stable key for lists: SMS and MMS ids come from different tables. */
     val key: String get() = (if (isMms) "m" else "s") + id

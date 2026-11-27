@@ -93,8 +93,8 @@ class Notifications(
         if (preview == NotificationPreview.FULL) {
             val sender = Person.Builder().setName(contact.displayName).setKey(last.address).build()
             val style = Notification.MessagingStyle(me)
-            unread.takeLast(6).forEach { style.addMessage(Notification.MessagingStyle.Message(it.body, it.date, sender)) }
-            builder.setStyle(style).setContentTitle(title).setContentText(last.body)
+            unread.takeLast(6).forEach { style.addMessage(Notification.MessagingStyle.Message(displayText(it), it.date, sender)) }
+            builder.setStyle(style).setContentTitle(title).setContentText(displayText(last))
         } else {
             val text = context.resources.getQuantityString(R.plurals.notif_unread_count, unread.size, unread.size)
             builder.setContentTitle(title).setContentText(text)
@@ -126,6 +126,13 @@ class Notifications(
             )
         }
         post(threadId.toInt(), builder.build())
+    }
+
+    private fun displayText(m: com.smscore.app.data.Message): String = when {
+        m.body.isNotEmpty() -> m.body
+        m.mmsPending != null -> context.getString(R.string.mms_title)
+        m.isMms -> context.getString(R.string.notif_mms_picture)
+        else -> ""
     }
 
     fun cancel(threadId: Long) = runCatching { nm.cancel(threadId.toInt()) }
@@ -171,6 +178,10 @@ class Notifications(
     fun showMmsUnsupported() = simple(
         ID_MMS, CH_ALERTS, context.getString(R.string.notif_mms_title), context.getString(R.string.notif_mms_text),
         openApp(screen = MainActivity.SCREEN_DIAGNOSTICS)
+    )
+
+    fun showMmsDownloadFailed() = simple(
+        ID_MMS, CH_ALERTS, context.getString(R.string.notif_mms_dl_failed_title), context.getString(R.string.notif_mms_dl_failed_text),
     )
 
     fun showQuickResponseRefused(error: SendError) = simple(

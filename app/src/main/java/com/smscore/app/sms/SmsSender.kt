@@ -13,7 +13,7 @@ import com.smscore.app.data.Message
 import com.smscore.app.data.Prefs
 import com.smscore.app.data.SmsRepository
 
-enum class SendError { NOT_DEFAULT_APP, EMPTY, NO_ACTIVE_SIM, CHOOSE_SIM, SIM_NOT_ACTIVE, STORAGE, PLATFORM }
+enum class SendError { NOT_DEFAULT_APP, EMPTY, NO_ACTIVE_SIM, CHOOSE_SIM, SIM_NOT_ACTIVE, STORAGE, PLATFORM, TOO_LARGE }
 
 sealed class SendResult {
     data class Submitted(val threadId: Long, val count: Int) : SendResult()
@@ -59,12 +59,25 @@ class SmsSender(
      * separate SMS (fan-out), stored in the shared conversation. This is not group MMS.
      */
     @Synchronized
-    fun send(addresses: List<String>, body: String, requestedSub: Int): SendResult {
+    fun send(addresses: List<String>, body: String, requestedSub: Int, images: List<Uri> = emptyList()): SendResult {
         if (!isDefault()) return SendResult.Failed(SendError.NOT_DEFAULT_APP)
         val recipients = addresses.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-        if (body.isBlank() || recipients.isEmpty()) return SendResult.Failed(SendError.EMPTY)
+        if ((body.isBlank() && images.isEmpty()) || recipients.isEmpty()) return SendResult.Failed(SendError.EMPTY)
         val (sub, err) = resolveSubscription(requestedSub)
         if (sub == null) return SendResult.Failed(err ?: SendError.NO_ACTIVE_SIM)
+
+        // MMS: a picture is attached, or several recipients with group messaging turned on.
+        if (images.isNotEmpty() || (recipients.size > 1 && prefs.current.groupMms)) {
+            return try {
+                val mms = (context.applicationContext as com.smscore.app.SmsCoreApp).mms
+                val out = mms.send(recipients, body, images, sub)
+                if (out.threadId > 0) db.setPreferredSub(out.threadId, sub)
+                SendResult.Submitted(out.threadId, 1)
+            } catch (e: Exception) {
+                health.error("mms_send_failed", e.javaClass.simpleName)
+                SendResult.Failed(if (e.message == "Image too large for MMS") SendError.TOO_LARGE else SendError.PLATFORM)
+            }
+        }
 
         val threadId = runCatching { sms.threadIdFor(recipients) }.getOrDefault(-1L)
         var submitted = 0
@@ -84,6 +97,10 @@ class SmsSender(
         if (!isDefault()) return SendResult.Failed(SendError.NOT_DEFAULT_APP)
         val (sub, err) = resolveSubscription(requestedSub)
         if (sub == null) return SendResult.Failed(err ?: SendError.NO_ACTIVE_SIM)
+        if (message.isMms) {
+            val ok = (context.applicationContext as com.smscore.app.SmsCoreApp).mms.retrySend(message.id, sub)
+            return if (ok) SendResult.Submitted(message.threadId, 1) else SendResult.Failed(SendError.PLATFORM)
+        }
         val uri = sms.smsUri(message.id)
         sms.markQueued(uri, sub)
         return if (submit(uri, message.address, message.body, sub)) SendResult.Submitted(message.threadId, 1)

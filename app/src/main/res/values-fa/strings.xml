@@ -141,8 +141,8 @@
     <string name="notif_guard_title">محافظ یک پیام را پنهان کرد</string>
     <string name="notif_mark_read">خوانده شد</string>
     <string name="notif_me">من</string>
-    <string name="notif_mms_title">MMS هنوز پشتیبانی نمی‌شود</string>
-    <string name="notif_mms_text">یک MMS رسید اما این نسخه نمی‌تواند آن را دریافت کند. داده‌های اعلان آن نگه داشته شد. برای دریافت، به برنامه پیام‌رسان قبلی برگردید.</string>
+    <string name="notif_mms_title">اعلان MMS خوانده نشد</string>
+    <string name="notif_mms_text">یک اعلان MMS رسید که SMS Core نتوانست آن را بخواند یا ذخیره کند. داده خام آن برای بازیابی نگه داشته شد (عیب‌یابی را ببینید). شاید پیام‌رسان قبلی بتواند آن را دریافت کند.</string>
     <string name="notif_new_message">پیام جدید</string>
     <string name="notif_quick_refused_title">پاسخ ارسال نشد</string>
     <string name="notif_recovered_title">پیام‌ها بازیابی شدند</string>
@@ -334,6 +334,27 @@
     <string name="backup_restored_settings">تنظیمات بازیابی شد.</string>
     <string name="backup_restore_failed">بازیابی به دلیل خطا متوقف شد. پیام‌های اضافه‌شده حفظ می‌شوند؛ اجرای دوباره بازیابی فقط موارد جاافتاده را اضافه می‌کند.</string>
     <string name="backup_error_title">مشکلی پیش آمد</string>
+    <string name="err_too_large">تصویر حتی پس از کوچک‌سازی برای MMS بزرگ است.</string>
+    <string name="notif_mms_dl_failed_title">MMS دریافت نشد</string>
+    <string name="notif_mms_dl_failed_text">روشن بودن داده همراه را بررسی کنید، سپس گفتگو را باز کنید و «تلاش دوباره» را بزنید. اعلان MMS تا زمان انقضا نگه داشته می‌شود.</string>
+    <string name="notif_mms_picture">تصویر</string>
+    <string name="mms_title">MMS</string>
+    <string name="mms_not_downloaded">هنوز دریافت نشده</string>
+    <string name="mms_downloading">در حال دریافت…</string>
+    <string name="mms_failed">دریافت ناموفق بود. داده همراه باید روشن باشد.</string>
+    <string name="mms_expired">در سرور اپراتور منقضی شده و دیگر قابل دریافت نیست.</string>
+    <string name="mms_download">دریافت</string>
+    <string name="mms_download_cannot_start">دریافت شروع نشد.</string>
+    <string name="mms_will_send">به‌صورت MMS ارسال می‌شود (از داده همراه استفاده می‌کند).</string>
+    <string name="mms_save">ذخیره</string>
+    <string name="mms_saved">ذخیره شد</string>
+    <string name="mms_save_failed">ذخیره نشد</string>
+    <string name="action_attach">پیوست تصویر</string>
+    <string name="settings_mms">MMS</string>
+    <string name="settings_mms_auto">دریافت خودکار MMS</string>
+    <string name="settings_mms_auto_desc">به داده همراه نیاز دارد. اگر خاموش باشد، در گفتگو «دریافت» را بزنید.</string>
+    <string name="settings_group_mms">پیام گروهی</string>
+    <string name="settings_group_mms_desc">برای چند گیرنده، یک MMS گروهی (همه پاسخ‌ها را می‌بینند) به‌جای پیامک‌های جداگانه ارسال شود.</string>
     <plurals name="confirm_send_group">
         <item quantity="one">این یک پیامک جداگانه برای %d گیرنده می‌فرستد.</item>
         <item quantity="other">این برای هر یک از %d گیرنده یک پیامک جداگانه می‌فرستد. پاسخ‌ها در گفتگوهای جداگانه می‌آیند. این MMS گروهی نیست.</item>
@@ -381,5 +402,9 @@
     <plurals name="notif_locked_text">
         <item quantity="one">%d پیام رسید. برای خواندن، قفل را باز کنید.</item>
         <item quantity="other">%d پیام رسید. برای خواندن، قفل را باز کنید.</item>
+    </plurals>
+    <plurals name="confirm_send_group_mms">
+        <item quantity="one">این یک MMS گروهی برای %d گیرنده می‌فرستد.</item>
+        <item quantity="other">این یک MMS گروهی برای %d گیرنده می‌فرستد. همه پاسخ‌ها را می‌بینند. از داده همراه استفاده می‌کند.</item>
     </plurals>
 </resources>
