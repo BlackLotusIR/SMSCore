@@ -249,7 +249,6 @@
     <string name="simulate_applied_body">The messages are now in Spam.</string>
     <string name="spam_empty">Nothing hidden.</string>
     <string name="spam_info_title">Hidden, not deleted</string>
-    <string name="spam_info_body">These messages are still stored on the phone. Tap one to restore it.</string>
     <string name="spam_missing_title">Some hidden messages no longer exist</string>
     <string name="spam_missing_clear">Clear these entries</string>
     <string name="status_delivered">Delivered</string>
@@ -356,6 +355,17 @@ Rules added: %4$d</string>
     <string name="settings_mms_auto_desc">Needs mobile data. When off, tap Download in the conversation.</string>
     <string name="settings_group_mms">Group messaging</string>
     <string name="settings_group_mms_desc">With several recipients, send one group MMS (everyone sees the replies) instead of separate SMS.</string>
+    <string name="filter_all">All</string>
+    <string name="filter_unread">Unread</string>
+    <string name="action_empty_spam">Empty Spam</string>
+    <string name="action_delete_forever">Delete permanently</string>
+    <string name="spam_info_body2">These messages are still stored on the phone. Tap one to restore it. Long-press to select several, then restore or delete them.</string>
+    <string name="spam_delete_body">They are removed from the phone\'s SMS storage and cannot be restored from SMS Core. Nothing else is deleted. Make a backup first if you may need them.</string>
+    <string name="spam_last_backup">Last backup: %1$s</string>
+    <string name="spam_no_backup">No backup made yet.</string>
+    <string name="spam_open_backup">Back up first</string>
+    <string name="spam_deleted_toast">%1$d deleted</string>
+    <string name="spam_header_count">Hidden by Guard</string>
     <plurals name="confirm_send_group">
         <item quantity="one">This sends a separate SMS to %d recipient.</item>
         <item quantity="other">This sends a separate SMS to each of %d recipients. Replies arrive in separate conversations. This is not a group MMS.</item>
@@ -407,5 +417,13 @@ Rules added: %4$d</string>
     <plurals name="confirm_send_group_mms">
         <item quantity="one">This sends one group MMS to %d recipient.</item>
         <item quantity="other">This sends one group MMS to %d recipients. Everyone sees the replies. Uses mobile data.</item>
+    </plurals>
+    <plurals name="spam_delete_title">
+        <item quantity="one">Permanently delete %d message?</item>
+        <item quantity="other">Permanently delete %d messages?</item>
+    </plurals>
+    <plurals name="n_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
     </plurals>
 </resources>

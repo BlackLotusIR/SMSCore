@@ -26,11 +26,15 @@ private val Light = lightColorScheme(
     secondaryContainer = Color(0xFFDDE8E2),
     tertiary = Amber,
     tertiaryContainer = Color(0xFFFFDDB8),
-    background = Color(0xFFF7F8F6),
-    surface = Color(0xFFF7F8F6),
-    surfaceVariant = Color(0xFFE6ECE8),
-    surfaceContainer = Color(0xFFEEF2EF),
-    surfaceContainerHigh = Color(0xFFE8EDEA),
+    // One UI-like neutrals: light grey screen, near-white cards.
+    background = Color(0xFFF2F2F5),
+    surface = Color(0xFFF2F2F5),
+    surfaceVariant = Color(0xFFE3E3E8),
+    onSurfaceVariant = Color(0xFF6E6E73),
+    surfaceContainerLowest = Color(0xFFFCFCFE),
+    surfaceContainer = Color(0xFFEDEDF0),
+    surfaceContainerHigh = Color(0xFFE8E8EC),
+    outlineVariant = Color(0xFFDADADF),
     error = Color(0xFFB3261E),
 )
 
@@ -43,11 +47,14 @@ private val Dark = darkColorScheme(
     secondaryContainer = Color(0xFF344C43),
     tertiary = Color(0xFFFFB960),
     tertiaryContainer = Color(0xFF6B3D00),
-    background = Color(0xFF101413),
-    surface = Color(0xFF101413),
-    surfaceVariant = Color(0xFF3F4945),
-    surfaceContainer = Color(0xFF1B201E),
-    surfaceContainerHigh = Color(0xFF252B28),
+    background = Color(0xFF000000),
+    surface = Color(0xFF000000),
+    surfaceVariant = Color(0xFF2E2E32),
+    onSurfaceVariant = Color(0xFFA0A0A6),
+    surfaceContainerLowest = Color(0xFF1A1A1D),
+    surfaceContainer = Color(0xFF141416),
+    surfaceContainerHigh = Color(0xFF26262A),
+    outlineVariant = Color(0xFF333338),
 )
 
 @Composable

@@ -1,5 +1,6 @@
 package com.smscore.app.ui.components
 
+import androidx.compose.material.icons.filled.Person
 import android.net.Uri
 import android.text.format.DateFormat
 import android.text.format.DateUtils
@@ -89,7 +90,17 @@ fun Avatar(name: String, photo: Uri?, size: Dp = 44.dp, modifier: Modifier = Mod
     if (b != null) {
         Image(b, null, modifier.size(size).clip(CircleShape), contentScale = ContentScale.Crop)
     } else {
-        val initial = name.trim().firstOrNull { it.isLetter() }?.uppercase() ?: "#"
+        val initial = name.trim().firstOrNull { it.isLetter() }?.uppercase()
+        if (initial == null) {
+            // Unknown number: neutral grey circle with a person, like stock messengers.
+            Box(modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Filled.Person, null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(size * 0.55f),
+                )
+            }
+            return
+        }
         Box(
             modifier.size(size).clip(CircleShape).background(avatarColors[(name.hashCode().absoluteValue) % avatarColors.size]),
             contentAlignment = Alignment.Center,
@@ -123,11 +134,11 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun InfoCard(title: String, body: String, modifier: Modifier = Modifier, warning: Boolean = false, content: @Composable () -> Unit = {}) {
     Surface(
-        color = if (warning) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer,
-        shape = RoundedCornerShape(16.dp),
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        color = if (warning) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = RoundedCornerShape(26.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             if (body.isNotEmpty()) Text(body, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
             content()

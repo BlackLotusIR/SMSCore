@@ -248,7 +248,6 @@
     <string name="simulate_applied_body">پیام‌ها اکنون در هرزنامه هستند.</string>
     <string name="spam_empty">چیزی پنهان نشده است.</string>
     <string name="spam_info_title">پنهان، نه حذف‌شده</string>
-    <string name="spam_info_body">این پیام‌ها همچنان در گوشی ذخیره‌اند. برای بازگرداندن روی یکی بزنید.</string>
     <string name="spam_missing_title">برخی پیام‌های پنهان دیگر وجود ندارند</string>
     <string name="spam_missing_clear">پاک کردن این موارد</string>
     <string name="status_delivered">تحویل شد</string>
@@ -355,6 +354,17 @@
     <string name="settings_mms_auto_desc">به داده همراه نیاز دارد. اگر خاموش باشد، در گفتگو «دریافت» را بزنید.</string>
     <string name="settings_group_mms">پیام گروهی</string>
     <string name="settings_group_mms_desc">برای چند گیرنده، یک MMS گروهی (همه پاسخ‌ها را می‌بینند) به‌جای پیامک‌های جداگانه ارسال شود.</string>
+    <string name="filter_all">همه</string>
+    <string name="filter_unread">خوانده‌نشده</string>
+    <string name="action_empty_spam">خالی کردن هرزنامه</string>
+    <string name="action_delete_forever">حذف برای همیشه</string>
+    <string name="spam_info_body2">این پیام‌ها همچنان در گوشی ذخیره‌اند. برای بازگرداندن روی یکی بزنید. برای انتخاب چند مورد نگه دارید، سپس بازگردانید یا حذف کنید.</string>
+    <string name="spam_delete_body">این پیام‌ها از حافظه پیامک گوشی پاک می‌شوند و از SMS Core قابل بازگشت نیستند. چیز دیگری حذف نمی‌شود. اگر ممکن است لازمشان داشته باشید، اول پشتیبان بگیرید.</string>
+    <string name="spam_last_backup">آخرین پشتیبان: %1$s</string>
+    <string name="spam_no_backup">هنوز پشتیبانی گرفته نشده است.</string>
+    <string name="spam_open_backup">اول پشتیبان بگیر</string>
+    <string name="spam_deleted_toast">%1$d مورد حذف شد</string>
+    <string name="spam_header_count">پنهان‌شده توسط محافظ</string>
     <plurals name="confirm_send_group">
         <item quantity="one">این یک پیامک جداگانه برای %d گیرنده می‌فرستد.</item>
         <item quantity="other">این برای هر یک از %d گیرنده یک پیامک جداگانه می‌فرستد. پاسخ‌ها در گفتگوهای جداگانه می‌آیند. این MMS گروهی نیست.</item>
@@ -406,5 +416,13 @@
     <plurals name="confirm_send_group_mms">
         <item quantity="one">این یک MMS گروهی برای %d گیرنده می‌فرستد.</item>
         <item quantity="other">این یک MMS گروهی برای %d گیرنده می‌فرستد. همه پاسخ‌ها را می‌بینند. از داده همراه استفاده می‌کند.</item>
+    </plurals>
+    <plurals name="spam_delete_title">
+        <item quantity="one">%d پیام برای همیشه حذف شود؟</item>
+        <item quantity="other">%d پیام برای همیشه حذف شود؟</item>
+    </plurals>
+    <plurals name="n_selected">
+        <item quantity="one">%d انتخاب‌شده</item>
+        <item quantity="other">%d انتخاب‌شده</item>
     </plurals>
 </resources>

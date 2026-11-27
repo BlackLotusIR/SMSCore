@@ -17,7 +17,8 @@ import com.smscore.guard.simulate
 /**
  * Glue between the pure Guard engine and Android storage.
  * Quarantine is metadata only: messages stay in the Android SMS store and are
- * hidden inside SMS Core. Restoring removes the metadata. Nothing here deletes SMS.
+ * hidden inside SMS Core. Restoring removes the metadata. SMS rows are deleted only by
+ * [deleteSpam], which runs solely after the user confirms it on the Spam screen.
  */
 class GuardRepository(
     private val db: AppDatabase,
@@ -101,6 +102,28 @@ class GuardRepository(
         messages.forEach { health.count("restored") }
         db.audit("restore", "${messages.size} message(s) restored")
         if (allowSenders) messages.map { it.address }.distinct().forEach(::allowSender)
+    }
+
+    /**
+     * User-confirmed permanent delete of quarantined messages. Each row is re-checked first:
+     * it must still exist with the same receive time and sender, so a reused id can never
+     * delete an unrelated message. Returns how many SMS rows were deleted.
+     */
+    fun deleteSpam(messages: Collection<QuarantinedMessage>): Int {
+        val wanted = messages.associateBy { it.smsId }
+        val rows = sms.smsByIds(wanted.keys)
+        var deleted = 0
+        val released = ArrayList<Long>()
+        for ((id, q) in wanted) {
+            val row = rows[id]
+            if (row == null) { released += id; continue } // already gone: only forget the entry
+            if (row.date != q.date || !PhoneNumbers.same(row.address, q.address)) continue
+            if (sms.deleteSms(id)) { deleted++; released += id }
+        }
+        db.release(released)
+        repeat(deleted) { health.count("spam_deleted") }
+        db.audit("spam_delete", "$deleted message(s) permanently deleted by user")
+        return deleted
     }
 
     /** Removes quarantine entries whose SMS row no longer exists. */

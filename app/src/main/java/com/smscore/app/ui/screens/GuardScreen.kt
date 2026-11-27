@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,6 +50,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.smscore.app.R
+import androidx.compose.material.icons.outlined.Science
+import com.smscore.app.ui.components.CardGroup
+import com.smscore.app.ui.components.CardItem
+import com.smscore.app.ui.components.CardLabel
+import com.smscore.app.ui.components.CardRow
+import com.smscore.app.ui.components.LargeTitleList
+import com.smscore.app.ui.components.PillNavClearance
+import com.smscore.app.ui.components.RoundFab
 import com.smscore.app.data.RuleJson
 import com.smscore.app.ui.Routes
 import com.smscore.app.ui.components.InfoCard
@@ -95,75 +104,70 @@ fun GuardScreen(nav: NavController) {
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.tab_guard)) },
-                actions = {
+    Box(Modifier.fillMaxSize()) {
+        LargeTitleList(
+            title = stringResource(R.string.tab_guard),
+            subtitle = stringResource(if (settings.guard.enabled) R.string.guard_on_title else R.string.guard_off_title),
+            bottomSpace = PillNavClearance + 72.dp,
+            actions = {
+                IconButton({ nav.navigate(Routes.SIMULATE) }) { Icon(Icons.Outlined.Science, stringResource(R.string.simulate_open)) }
+                Box {
                     IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, null) }
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.rules_templates)) }, onClick = { menu = false; templates = true })
                         DropdownMenuItem(text = { Text(stringResource(R.string.rules_import)) }, onClick = { menu = false; importer.launch(arrayOf("application/json", "text/plain", "*/*")) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.rules_export)) }, onClick = { menu = false; exporter.launch("smscore-rules.json") })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.tab_settings)) }, onClick = { menu = false; nav.navigate(Routes.SETTINGS) })
                     }
-                },
-            )
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { nav.navigate(Routes.rule(0)) }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(stringResource(R.string.rules_add)) })
-        },
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+                }
+            },
+        ) {
             item {
-                InfoCard(
-                    stringResource(if (settings.guard.enabled) R.string.guard_on_title else R.string.guard_off_title),
-                    stringResource(R.string.guard_explainer),
-                    warning = !settings.guard.enabled,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                        Text(stringResource(R.string.guard_enable), Modifier.weight(1f))
+                CardGroup {
+                    CardRow(stringResource(R.string.guard_enable), stringResource(R.string.guard_explainer), onClick = {
+                        val on = !settings.guard.enabled
+                        app.prefs.update { it.copy(guard = it.guard.copy(enabled = on)) }
+                    }) {
                         Switch(settings.guard.enabled, { on -> app.prefs.update { it.copy(guard = it.guard.copy(enabled = on)) } })
                     }
                 }
             }
-            item { SectionHeader(stringResource(R.string.guard_protection)) }
+            item { CardLabel(stringResource(R.string.guard_protection)) }
             item {
-                ToggleRow(stringResource(R.string.protect_otp), stringResource(R.string.protect_otp_desc), settings.guard.protectOtp) { on ->
-                    if (on) app.prefs.update { it.copy(guard = it.guard.copy(protectOtp = true)) } else protectionOff = "otp"
+                CardGroup {
+                    ToggleRow(stringResource(R.string.protect_otp), stringResource(R.string.protect_otp_desc), settings.guard.protectOtp) { on ->
+                        if (on) app.prefs.update { it.copy(guard = it.guard.copy(protectOtp = true)) } else protectionOff = "otp"
+                    }
+                    ToggleRow(stringResource(R.string.protect_contacts), stringResource(R.string.protect_contacts_desc), settings.guard.protectContacts) { on ->
+                        if (on) app.prefs.update { it.copy(guard = it.guard.copy(protectContacts = true)) } else protectionOff = "contacts"
+                    }
+                    ToggleRow(stringResource(R.string.notify_quarantined), stringResource(R.string.notify_quarantined_desc), settings.notifyQuarantined) { on ->
+                        app.prefs.update { it.copy(notifyQuarantined = on) }
+                    }
+                    CardRow(stringResource(R.string.simulate_open), onClick = { nav.navigate(Routes.SIMULATE) }, titleColor = MaterialTheme.colorScheme.primary)
                 }
             }
-            item {
-                ToggleRow(stringResource(R.string.protect_contacts), stringResource(R.string.protect_contacts_desc), settings.guard.protectContacts) { on ->
-                    if (on) app.prefs.update { it.copy(guard = it.guard.copy(protectContacts = true)) } else protectionOff = "contacts"
-                }
-            }
-            item {
-                ToggleRow(stringResource(R.string.notify_quarantined), stringResource(R.string.notify_quarantined_desc), settings.notifyQuarantined) { on ->
-                    app.prefs.update { it.copy(notifyQuarantined = on) }
-                }
-            }
-            item {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Button(onClick = { nav.navigate(Routes.SIMULATE) }) { Text(stringResource(R.string.simulate_open)) }
-                }
-            }
-            item { SectionHeader(stringResource(R.string.rules_title)) }
+            item { CardLabel(stringResource(R.string.rules_title)) }
             if (rules.isEmpty()) item {
-                Text(stringResource(R.string.rules_empty), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedButton(onClick = { templates = true }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.rules_templates)) }
+                CardGroup {
+                    Text(stringResource(R.string.rules_empty), Modifier.padding(horizontal = 20.dp, vertical = 10.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(onClick = { templates = true }, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) { Text(stringResource(R.string.rules_templates)) }
+                }
             }
             itemsIndexed(rules, key = { _, r -> r.id }) { i, r ->
-                RuleRow(
-                    r, hits[r.id] ?: 0,
-                    onOpen = { nav.navigate(Routes.rule(r.id)) },
-                    onToggle = { on -> app.appScope.launch { app.db.upsertRule(r.copy(enabled = on)) } },
-                    onUp = if (i > 0) ({ app.appScope.launch { app.db.reorderRules(rules.map { it.id }.toMutableList().apply { add(i - 1, removeAt(i)) }) } }) else null,
-                    onDown = if (i < rules.size - 1) ({ app.appScope.launch { app.db.reorderRules(rules.map { it.id }.toMutableList().apply { add(i + 1, removeAt(i)) }) } }) else null,
-                )
-                HorizontalDivider()
+                CardItem(i, rules.size, dividerStart = 20) {
+                    RuleRow(
+                        r, hits[r.id] ?: 0,
+                        onOpen = { nav.navigate(Routes.rule(r.id)) },
+                        onToggle = { on -> app.appScope.launch { app.db.upsertRule(r.copy(enabled = on)) } },
+                        onUp = if (i > 0) ({ app.appScope.launch { app.db.reorderRules(rules.map { it.id }.toMutableList().apply { add(i - 1, removeAt(i)) }) } }) else null,
+                        onDown = if (i < rules.size - 1) ({ app.appScope.launch { app.db.reorderRules(rules.map { it.id }.toMutableList().apply { add(i + 1, removeAt(i)) }) } }) else null,
+                    )
+                }
             }
-            item { Spacer(Modifier.size(96.dp)) }
         }
+        RoundFab(Icons.Default.Add, stringResource(R.string.rules_add), { nav.navigate(Routes.rule(0)) },
+            Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = PillNavClearance))
     }
 
     protectionOff?.let { which ->
@@ -212,7 +216,7 @@ private fun toastOnMain(ctx: Context, res: Int) {
 @Composable
 fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -226,7 +230,7 @@ fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange: (Boolean
 @Composable
 private fun RuleRow(r: Rule, hits: Int, onOpen: () -> Unit, onToggle: (Boolean) -> Unit, onUp: (() -> Unit)?, onDown: (() -> Unit)?) {
     val ctx = LocalContext.current
-    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(r.name.ifBlank { stringResource(R.string.rule_unnamed) }, style = MaterialTheme.typography.bodyLarge)
             Text(describeRule(ctx, r), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)

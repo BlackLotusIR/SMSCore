@@ -2,9 +2,9 @@
 
 A native Android SMS messenger (Kotlin, Jetpack Compose) that can replace Samsung Messages or any other default SMS app, with **Guard**, a local, explainable spam filter.
 
-> **Status: V0.5 lab build.** Not for everyday use yet. Test on a spare phone or with non-essential SIMs only. See [Known limitations](#known-limitations).
+> **Status: V0.6 lab build.** Not for everyday use yet. Test on a spare phone or with non-essential SIMs only. See [Known limitations](#known-limitations).
 
-- Package: `com.smscore.app` · versionName `0.5` · versionCode `6`
+- Package: `com.smscore.app` · versionName `0.6` · versionCode `7`
 - Android 10+ (minSdk 29), compile/target SDK 35
 - No `INTERNET` permission, no ads, no telemetry, no cloud processing
 
@@ -72,6 +72,7 @@ Persian step-by-step instructions are in [`docs/TESTING_FA.md`](docs/TESTING_FA.
 
 ## Known limitations
 
+- **Spam delete (V0.6):** only when you select messages or choose Empty Spam and confirm. Nothing is deleted automatically.
 - **MMS (V0.5, not yet device-tested):** receive, download, view and save pictures; send up to 3 pictures with text; optional group MMS. Video, audio, contact cards and slideshows are stored but only pictures and text are shown. Guard does not filter MMS yet. Identifying your own number in group MMS depends on the SIM reporting it; if it does not, you may appear as a participant in group threads.
 - **Direct Boot:** implemented (V0.3) but not yet verified on a device. On most devices Android holds incoming SMS until the first unlock and then delivers them; the Diagnostics counter `received_locked` shows whether this device delivered any while locked.
 - Apps installed from an APK file must be allowed once under App info > ⋮ > Allow restricted settings (Android 13+). The setup card explains this.

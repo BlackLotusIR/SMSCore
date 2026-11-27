@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6 (versionCode 7), lab build: new look and Spam cleanup
+
+### New
+- **Delete from Spam, on request only.** In Spam, long-press to select messages, then Delete; or use ⋮ > Empty Spam. A single hidden message can also be deleted from its "Restore" dialog. Every delete asks for confirmation first, says it cannot be undone from SMS Core, shows when the last backup was made, and offers "Back up first".
+- **Safe delete.** Before deleting, each message is looked up again in the Android SMS store and must still have the same receive time and sender; otherwise it is skipped. Only the selected hidden messages are touched. The audit log records the count (no content) and Diagnostics counts `spam_deleted`.
+- **New look, in the style of stock Samsung apps** (own icons and colors, not a copy):
+  - Large centered screen titles with space above, so the top of the list is easy to reach one-handed. The small title appears in the action row when you scroll.
+  - Conversations and Spam are shown as rounded cards on a light grey background (pure black in dark mode), with inset dividers.
+  - Filter chips "All" and "Unread" on the Messages screen.
+  - Orange unread count badges; grey person avatar for numbers that are not contacts.
+  - Round floating compose button.
+  - Floating pill-shaped bottom bar with three tabs: Messages, Guard, Spam (with count). Settings moved to the ⋮ menu of each tab.
+  - Guard and Settings use the same large title and rounded groups.
+- Messages ⋮ menu now also links to Backup and restore.
+
+### Unchanged rules
+- Nothing is ever deleted automatically. Guard only hides; deleting needs your explicit confirmation each time.
+
 ## 0.5 (versionCode 6), lab build: MMS
 
 ### New

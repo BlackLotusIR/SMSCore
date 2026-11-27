@@ -1,18 +1,20 @@
 package com.smscore.app.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.filled.Report
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.outlined.Report
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import com.smscore.app.ui.components.PillNavBar
+import com.smscore.app.ui.components.PillTab
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,13 +66,13 @@ object Routes {
         "compose?to=${android.net.Uri.encode(to.joinToString(","))}&body=${android.net.Uri.encode(body)}"
 }
 
-private data class Tab(val route: String, val label: Int, val icon: ImageVector)
+private data class Tab(val route: String, val label: Int, val icon: ImageVector, val selectedIcon: ImageVector)
 
+// Settings is reached from the ⋮ menu of each tab, like stock messengers.
 private val tabs = listOf(
-    Tab(Routes.MESSAGES, R.string.tab_messages, Icons.AutoMirrored.Outlined.Chat),
-    Tab(Routes.GUARD, R.string.tab_guard, Icons.Outlined.Shield),
-    Tab(Routes.SPAM, R.string.tab_spam, Icons.Outlined.Delete),
-    Tab(Routes.SETTINGS, R.string.tab_settings, Icons.Outlined.Settings),
+    Tab(Routes.MESSAGES, R.string.tab_messages, Icons.AutoMirrored.Outlined.Chat, Icons.AutoMirrored.Filled.Chat),
+    Tab(Routes.GUARD, R.string.tab_guard, Icons.Outlined.Shield, Icons.Filled.Shield),
+    Tab(Routes.SPAM, R.string.tab_spam, Icons.Outlined.Report, Icons.Filled.Report),
 )
 
 @Composable
@@ -90,27 +92,10 @@ fun AppRoot(launch: LaunchRequest?, onLaunchHandled: () -> Unit) {
         onLaunchHandled()
     }
 
-    Scaffold(
-        bottomBar = {
-            if (tabs.any { it.route == route }) {
-                NavigationBar {
-                    tabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = route == tab.route,
-                            onClick = { nav.switchTab(tab.route) },
-                            icon = {
-                                if (tab.route == Routes.SPAM && spamCount > 0) {
-                                    BadgedBox(badge = { Badge { Text(if (spamCount > 99) "99+" else "$spamCount") } }) { Icon(tab.icon, null) }
-                                } else Icon(tab.icon, null)
-                            },
-                            label = { Text(stringResource(tab.label)) },
-                        )
-                    }
-                }
-            }
-        },
-    ) { padding ->
-        NavHost(nav, startDestination = Routes.MESSAGES, modifier = Modifier.padding(bottom = padding.calculateBottomPadding())) {
+    val pillTabs = tabs.map { PillTab(it.route, stringResource(it.label), it.icon, it.selectedIcon, if (it.route == Routes.SPAM) spamCount else 0) }
+    Scaffold { padding ->
+      Box(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
+        NavHost(nav, startDestination = Routes.MESSAGES, modifier = Modifier.fillMaxSize()) {
             composable(Routes.MESSAGES) { ConversationsScreen(nav, archived = false) }
             composable(Routes.ARCHIVED) { ConversationsScreen(nav, archived = true) }
             composable(Routes.GUARD) { GuardScreen(nav) }
@@ -137,6 +122,11 @@ fun AppRoot(launch: LaunchRequest?, onLaunchHandled: () -> Unit) {
                 NewConversationScreen(nav, to, it.arguments?.getString("body").orEmpty())
             }
         }
+        if (tabs.any { it.route == route }) PillNavBar(
+            pillTabs, selected = route.orEmpty(), onSelect = { nav.switchTab(it) },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
+        )
+      }
     }
 }
 

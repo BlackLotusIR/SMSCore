@@ -1,4 +1,4 @@
-# Validation report, V0.5
+# Validation report, V0.6
 
 | Item | Result | Evidence |
 |---|---|---|
@@ -7,7 +7,7 @@
 | MMS PDU unit tests (`./gradlew :mms:test`) | **Passed locally**: 8 tests, 0 failures (notification-ind built byte-by-byte from the spec; send-conf; send-req round trip with Persian text, subject and emoji; retrieve-conf with unknown headers; notify-resp; 200 KB part; truncated input) | Also run in CI |
 | Kotlin type-check of all app code against the Android 15 API (API 35) | **Passed** | Same JVM harness as V0.2 (Compose desktop 1.7.3 plus stubs). Not an Android build. |
 | Android Gradle build (`:app:assembleDebug`, AGP 8.7.3) | See the GitHub Actions run for this commit | Real result, with APK SHA-256 in the log |
-| Real-device tests | V0.3/V0.3.1: Samsung SM-S918B, Android 17, two SIMs. 20 received, 20 saved, 0 receive errors; 2 locked reboots with 0 SMS delivered while locked (Android held them until unlock); owner reported "all is ok" after V0.3.1, including SIM 2. V0.2: first test on Samsung SM-S918B, Android 17 (API 37), one SIM. 4 received, 4 saved, 0 errors, 1 send confirmed, Guard hide and restore worked. V0.4: owner's report shows 1 verified backup and 7 SMS restored with 0 failures. **V0.5 (MMS) not yet device-tested.** | Owner's sanitized Diagnostics report |
+| Real-device tests | V0.3/V0.3.1: Samsung SM-S918B, Android 17, two SIMs. 20 received, 20 saved, 0 receive errors; 2 locked reboots with 0 SMS delivered while locked (Android held them until unlock); owner reported "all is ok" after V0.3.1, including SIM 2. V0.2: first test on Samsung SM-S918B, Android 17 (API 37), one SIM. 4 received, 4 saved, 0 errors, 1 send confirmed, Guard hide and restore worked. V0.4: owner's report shows 1 verified backup and 7 SMS restored with 0 failures. V0.5: owner could not test MMS (MMS not active on the SIM); picture send ended as "failed". **V0.6 not yet device-tested.** | Owner's sanitized Diagnostics report |
 
 ## V0.3 items that need a device
 
@@ -42,3 +42,13 @@ Not tested at all: dual-SIM, multipart delivery, provider failures injected arou
 | Send picture | Attach a photo and send on each SIM | Arrives on the other phone; `mms_sent` increases |
 | Group MMS | Receive a group MMS (3+ people) | One conversation with all participants |
 | Locked boot | Reboot, do not unlock, receive an MMS, then unlock | Downloads after unlock |
+
+## V0.6 items that need a device
+
+| Test | How | Expected |
+|---|---|---|
+| Delete selected | Spam > long-press 2 messages > Delete > Delete permanently | Confirmation shows count and last backup; both disappear from Spam and from the phone's SMS store; `spam_deleted` = 2 |
+| Cancel | Same, but press Cancel | Nothing changes |
+| Empty Spam | ⋮ > Empty Spam > Delete permanently | Spam is empty; other conversations untouched |
+| Restore still works | Hide a message with a rule, tap it > Restore | Back in the conversation |
+| Look | Light and dark theme, English and Persian (RTL) | Large title, cards, pill bottom bar, compose button above the bar; nothing cut off |

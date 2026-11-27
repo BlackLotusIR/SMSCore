@@ -13,13 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Message
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
@@ -31,19 +29,14 @@ import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Badge
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -63,6 +57,13 @@ import com.smscore.app.R
 import com.smscore.app.data.Conversation
 import com.smscore.app.ui.Routes
 import com.smscore.app.ui.components.Avatar
+import com.smscore.app.ui.components.CardItem
+import com.smscore.app.ui.components.CountBadge
+import com.smscore.app.ui.components.LargeTitleList
+import com.smscore.app.ui.components.PillChip
+import com.smscore.app.ui.components.PillNavClearance
+import com.smscore.app.ui.components.RoundFab
+import com.smscore.app.ui.components.cardColor
 import com.smscore.app.ui.components.DefaultAppCard
 import com.smscore.app.ui.components.InfoCard
 import com.smscore.app.ui.components.app
@@ -89,81 +90,86 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
 
     fun io(block: () -> Unit) { scope.launch(Dispatchers.IO) { block() }; selected = emptySet() }
 
-    Scaffold(
-        topBar = {
-            if (selecting) {
-                TopAppBar(
-                    title = { Text("${selected.size}") },
-                    navigationIcon = { IconButton({ selected = emptySet() }) { Icon(Icons.Default.Close, stringResource(R.string.action_cancel)) } },
-                    actions = {
-                        val allPinned = chosen.all { it.pinned }
-                        IconButton({ io { app.db.setPinned(selected, !allPinned) } }) {
-                            Icon(if (allPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin, stringResource(if (allPinned) R.string.action_unpin else R.string.action_pin))
+    var filterUnread by remember { mutableStateOf(false) }
+    val shown = if (filterUnread) list.filter { it.unreadCount > 0 } else list
+    val title = when {
+        selecting -> pluralStringResource(R.plurals.n_selected, selected.size, selected.size)
+        archived -> stringResource(R.string.title_archived)
+        else -> stringResource(R.string.tab_messages)
+    }
+    val unreadTotal = list.sumOf { it.unreadCount }
+
+    Box(Modifier.fillMaxSize()) {
+        LargeTitleList(
+            title = title,
+            subtitle = if (!selecting && !archived && unreadTotal > 0) pluralStringResource(R.plurals.notif_unread_count, unreadTotal, unreadTotal) else null,
+            onBack = if (archived && !selecting) ({ nav.popBackStack() }) else null,
+            bottomSpace = if (archived) 24.dp else PillNavClearance + 72.dp,
+            chips = {
+                if (!archived) {
+                    PillChip(stringResource(R.string.filter_all), !filterUnread) { filterUnread = false }
+                    PillChip(stringResource(R.string.filter_unread), filterUnread) { filterUnread = true }
+                }
+            },
+            actions = {
+                IconButton({ nav.navigate(Routes.SEARCH) }) { Icon(Icons.Default.Search, stringResource(R.string.action_search)) }
+                if (!archived) Box {
+                    IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, null) }
+                    DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.title_archived) + if (archivedCount > 0) " ($archivedCount)" else "") },
+                            onClick = { menu = false; nav.navigate(Routes.ARCHIVED) })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.title_backup)) },
+                            onClick = { menu = false; nav.navigate(Routes.BACKUP) })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.title_diagnostics)) },
+                            onClick = { menu = false; nav.navigate(Routes.DIAGNOSTICS) })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.tab_settings)) },
+                            onClick = { menu = false; nav.navigate(Routes.SETTINGS) })
+                    }
+                }
+            },
+            header = if (!selecting) null else ({
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton({ selected = emptySet() }) { Icon(Icons.Default.Close, stringResource(R.string.action_cancel)) }
+                    TextButton({ selected = if (selected.size == shown.size) emptySet() else shown.map { it.threadId }.toSet() }) {
+                        Text(stringResource(R.string.action_select_all))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    val allPinned = chosen.all { it.pinned }
+                    IconButton({ io { app.db.setPinned(selected, !allPinned) } }) {
+                        Icon(if (allPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin, stringResource(if (allPinned) R.string.action_unpin else R.string.action_pin))
+                    }
+                    IconButton({ io { app.db.setArchived(selected, !archived) } }) {
+                        Icon(if (archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive, stringResource(if (archived) R.string.action_unarchive else R.string.action_archive))
+                    }
+                    IconButton({ confirmDelete = true }) { Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete)) }
+                    Box {
+                        IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, null) }
+                        DropdownMenu(menu, { menu = false }) {
+                            val allMuted = chosen.all { it.muted }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_mark_read)) },
+                                leadingIcon = { Icon(Icons.Outlined.MarkChatRead, null) },
+                                onClick = { menu = false; io { selected.forEach(app.sms::markThreadRead) } },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_mark_unread)) },
+                                onClick = { menu = false; io { selected.forEach(app.sms::markThreadUnread) } },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(if (allMuted) R.string.action_unmute else R.string.action_mute)) },
+                                leadingIcon = { Icon(Icons.Outlined.NotificationsOff, null) },
+                                onClick = { menu = false; io { app.db.setMuted(selected, !allMuted) } },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_block)) },
+                                leadingIcon = { Icon(Icons.Outlined.Block, null) },
+                                onClick = { menu = false; confirmBlock = true },
+                            )
                         }
-                        IconButton({ io { app.db.setArchived(selected, !archived) } }) {
-                            Icon(if (archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive, stringResource(if (archived) R.string.action_unarchive else R.string.action_archive))
-                        }
-                        IconButton({ io { selected.forEach(app.sms::markThreadRead) } }) {
-                            Icon(Icons.Outlined.MarkChatRead, stringResource(R.string.action_mark_read))
-                        }
-                        Box {
-                            IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, null) }
-                            DropdownMenu(menu, { menu = false }) {
-                                val allMuted = chosen.all { it.muted }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(if (allMuted) R.string.action_unmute else R.string.action_mute)) },
-                                    leadingIcon = { Icon(Icons.Outlined.NotificationsOff, null) },
-                                    onClick = { menu = false; io { app.db.setMuted(selected, !allMuted) } },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_mark_unread)) },
-                                    onClick = { menu = false; io { selected.forEach(app.sms::markThreadUnread) } },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_block)) },
-                                    leadingIcon = { Icon(Icons.Outlined.Block, null) },
-                                    onClick = { menu = false; confirmBlock = true },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_delete)) },
-                                    leadingIcon = { Icon(Icons.Outlined.Delete, null) },
-                                    onClick = { menu = false; confirmDelete = true },
-                                )
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                )
-            } else {
-                TopAppBar(
-                    title = { Text(stringResource(if (archived) R.string.title_archived else R.string.app_name)) },
-                    navigationIcon = {
-                        if (archived) IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) }
-                    },
-                    actions = {
-                        IconButton({ nav.navigate(Routes.SEARCH) }) { Icon(Icons.Default.Search, stringResource(R.string.action_search)) }
-                        if (!archived) Box {
-                            IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, null) }
-                            DropdownMenu(menu, { menu = false }) {
-                                DropdownMenuItem(text = { Text(stringResource(R.string.title_archived) + if (archivedCount > 0) " ($archivedCount)" else "") },
-                                    onClick = { menu = false; nav.navigate(Routes.ARCHIVED) })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.title_diagnostics)) },
-                                    onClick = { menu = false; nav.navigate(Routes.DIAGNOSTICS) })
-                            }
-                        }
-                    },
-                )
-            }
-        },
-        floatingActionButton = {
-            if (!archived && !selecting) ExtendedFloatingActionButton(
-                onClick = { nav.navigate(Routes.compose()) },
-                icon = { Icon(Icons.Default.Edit, null) },
-                text = { Text(stringResource(R.string.action_new_message)) },
-            )
-        },
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+                    }
+                }
+            }),
+        ) {
             if (!archived) {
                 item { DefaultAppCard() }
                 if (hiddenCount > 0) item {
@@ -175,27 +181,33 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
                     }
                 }
             }
-            if (all != null && list.isEmpty()) item {
+            if (all != null && shown.isEmpty()) item {
                 Text(
                     stringResource(if (archived) R.string.empty_archived else R.string.empty_conversations),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(32.dp),
                 )
             }
-            items(list, key = { it.threadId }) { c ->
-                ConversationRow(
-                    c, selected = c.threadId in selected,
-                    time = shortTime(ctx, c.date),
-                    onClick = {
-                        if (selecting) selected = selected.toggle(c.threadId)
-                        else nav.navigate(Routes.thread(c.threadId))
-                    },
-                    onLongClick = { selected = selected.toggle(c.threadId) },
-                )
+            itemsIndexed(shown, key = { _, c -> c.threadId }) { i, c ->
+                CardItem(i, shown.size) {
+                    ConversationRow(
+                        c, selected = c.threadId in selected,
+                        time = shortTime(ctx, c.date),
+                        onClick = {
+                            if (selecting) selected = selected.toggle(c.threadId)
+                            else nav.navigate(Routes.thread(c.threadId))
+                        },
+                        onLongClick = { selected = selected.toggle(c.threadId) },
+                    )
+                }
             }
-            item { Spacer(Modifier.size(96.dp)) }
         }
+        if (!archived && !selecting) RoundFab(
+            Icons.AutoMirrored.Outlined.Message, stringResource(R.string.action_new_message), { nav.navigate(Routes.compose()) },
+            Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = PillNavClearance),
+        )
     }
 
     if (confirmDelete) {
@@ -237,16 +249,16 @@ private fun ConversationRow(c: Conversation, selected: Boolean, time: String, on
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
+            .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else androidx.compose.ui.graphics.Color.Transparent)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
-            Avatar(c.title, c.recipients.firstOrNull()?.photoUri.takeIf { !c.isGroup })
+            Avatar(c.title, c.recipients.firstOrNull()?.photoUri.takeIf { !c.isGroup }, size = 50.dp)
             if (selected) Icon(
                 Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.align(Alignment.BottomEnd).size(18.dp).background(MaterialTheme.colorScheme.surface, shape = androidx.compose.foundation.shape.CircleShape),
+                modifier = Modifier.align(Alignment.BottomEnd).size(20.dp).background(cardColor, shape = androidx.compose.foundation.shape.CircleShape),
             )
         }
         Spacer(Modifier.width(14.dp))
@@ -255,16 +267,15 @@ private fun ConversationRow(c: Conversation, selected: Boolean, time: String, on
                 Text(
                     c.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (unread) FontWeight.Bold else FontWeight.Normal,
+                    fontWeight = if (unread) FontWeight.Bold else FontWeight.SemiBold,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (c.pinned) Icon(Icons.Filled.PushPin, stringResource(R.string.label_pinned), Modifier.padding(start = 4.dp).size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                if (c.pinned) Icon(Icons.Filled.PushPin, stringResource(R.string.label_pinned), Modifier.padding(start = 4.dp).size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (c.muted) Icon(Icons.Outlined.NotificationsOff, stringResource(R.string.label_muted), Modifier.padding(start = 4.dp).size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
-                Text(time, style = MaterialTheme.typography.labelMedium,
-                    color = if (unread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(time, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val draft = if (c.hasDraft) stringResource(R.string.label_draft) + " " else ""
                 Text(
                     draft + c.snippet, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -272,7 +283,7 @@ private fun ConversationRow(c: Conversation, selected: Boolean, time: String, on
                     color = if (unread) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                if (unread) Badge(containerColor = MaterialTheme.colorScheme.primary) { Text("${c.unreadCount}") }
+                if (unread) CountBadge(c.unreadCount)
             }
         }
     }

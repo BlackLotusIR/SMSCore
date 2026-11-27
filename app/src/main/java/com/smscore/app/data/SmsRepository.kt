@@ -412,6 +412,11 @@ class SmsRepository(
         runCatching { resolver.delete(ContentUris.withAppendedId(base, message.id), null, null) }
     }
 
+    /** Deletes one SMS row. True only when the provider reports a deleted row. */
+    fun deleteSms(id: Long): Boolean = runCatching {
+        resolver.delete(ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, id), null, null) > 0
+    }.onFailure { Log.w(TAG, "delete sms failed: ${it.javaClass.simpleName}") }.getOrDefault(false)
+
     fun smsUri(id: Long): Uri = ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, id)
 
     private fun update(uri: Uri, values: ContentValues, sel: String? = null, args: Array<String>? = null) {
