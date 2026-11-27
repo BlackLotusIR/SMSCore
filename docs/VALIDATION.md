@@ -1,11 +1,12 @@
-# Validation report, V0.3
+# Validation report, V0.4
 
 | Item | Result | Evidence |
 |---|---|---|
-| Guard unit tests (`./gradlew :guard:test`) | **Passed**: 21 tests, 0 failures (Guard module unchanged since V0.2) | Re-run in GitHub Actions for this commit |
+| Guard unit tests (`./gradlew :guard:test`) | **Passed**: 21 tests, 0 failures | Re-run in GitHub Actions for this commit |
+| Backup format unit tests (`./gradlew :backup:test`) | **Passed locally**: 15 tests, 0 failures (round trip incl. Persian, emoji and 20,000-char text, 5,000 messages; wrong password; flipped bytes across header and ciphertext; truncation; non-backup file; newer format; short password; restore planning with identical messages and repeated restore) | Kotlin 2.1.0, JDK 21; also run in CI |
 | Kotlin type-check of all app code against the Android 15 API (API 35) | **Passed** | Same JVM harness as V0.2 (Compose desktop 1.7.3 plus stubs). Not an Android build. |
 | Android Gradle build (`:app:assembleDebug`, AGP 8.7.3) | See the GitHub Actions run for this commit | Real result, with APK SHA-256 in the log |
-| Real-device tests | V0.2: first test on Samsung SM-S918B, Android 17 (API 37), one SIM. 4 received, 4 saved, 0 errors, 1 send confirmed, Guard hide and restore worked. **V0.3 not yet device-tested.** | Owner's sanitized Diagnostics report |
+| Real-device tests | V0.3/V0.3.1: Samsung SM-S918B, Android 17, two SIMs. 20 received, 20 saved, 0 receive errors; 2 locked reboots with 0 SMS delivered while locked (Android held them until unlock); owner reported "all is ok" after V0.3.1, including SIM 2. V0.2: first test on Samsung SM-S918B, Android 17 (API 37), one SIM. 4 received, 4 saved, 0 errors, 1 send confirmed, Guard hide and restore worked. **V0.4 not yet device-tested.** | Owner's sanitized Diagnostics report |
 
 ## V0.3 items that need a device
 
@@ -19,3 +20,14 @@
 | Battery | Set battery to Optimized, screen off for 30 minutes, then send SMS | Messages arrive on time; Diagnostics shows the battery state |
 
 Not tested at all: dual-SIM, multipart delivery, provider failures injected around each write boundary, OEMs other than Samsung.
+
+## V0.4 items that need a device
+
+| Test | How | Expected |
+|---|---|---|
+| Backup | Settings > Backup and restore > Create, save to Downloads | "Backup verified" with the right SMS count |
+| Wrong password | Restore with a wrong password | "Wrong password, or the file is damaged"; nothing changes |
+| Restore on the same phone | Restore the backup just made | Preview says 0 to add, all already on the phone |
+| Real restore | Delete one test conversation, restore | Only that conversation's messages come back, once; hidden ones return to Spam |
+| Restore twice | Restore the same file again | 0 added |
+| Rollback | See docs/TESTING_FA.md | Messages stay in the Android SMS store |

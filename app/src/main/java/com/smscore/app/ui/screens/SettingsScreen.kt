@@ -114,6 +114,7 @@ fun SettingsScreen(nav: NavController) {
             }
 
             SectionHeader(stringResource(R.string.settings_advanced))
+            SettingLink(stringResource(R.string.title_backup)) { nav.navigate(Routes.BACKUP) }
             SettingLink(stringResource(R.string.title_diagnostics)) { nav.navigate(Routes.DIAGNOSTICS) }
             Text(
                 stringResource(R.string.settings_about, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),

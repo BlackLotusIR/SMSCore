@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "SMSCore"
-include(":guard", ":app")
+include(":guard", ":backup", ":app")

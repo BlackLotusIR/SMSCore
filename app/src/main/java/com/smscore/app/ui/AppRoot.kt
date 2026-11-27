@@ -30,6 +30,7 @@ import com.smscore.app.MainActivity
 import com.smscore.app.R
 import com.smscore.app.ui.components.app
 import com.smscore.app.ui.components.live
+import com.smscore.app.ui.screens.BackupScreen
 import com.smscore.app.ui.screens.ConversationsScreen
 import com.smscore.app.ui.screens.DiagnosticsScreen
 import com.smscore.app.ui.screens.GuardScreen
@@ -54,6 +55,7 @@ object Routes {
     const val SPAM = "spam"
     const val SETTINGS = "settings"
     const val DIAGNOSTICS = "diagnostics"
+    const val BACKUP = "backup"
     const val SEARCH = "search"
     const val SIMULATE = "simulate"
     fun thread(id: Long) = "thread/$id"
@@ -115,6 +117,7 @@ fun AppRoot(launch: LaunchRequest?, onLaunchHandled: () -> Unit) {
             composable(Routes.SPAM) { SpamScreen(nav) }
             composable(Routes.SETTINGS) { SettingsScreen(nav) }
             composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(nav) }
+            composable(Routes.BACKUP) { BackupScreen(nav) }
             composable(Routes.SEARCH) { SearchScreen(nav) }
             composable(Routes.SIMULATE) { SimulationScreen(nav) }
             composable("thread/{id}", listOf(navArgument("id") { type = NavType.LongType })) {

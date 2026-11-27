@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4 (versionCode 5), lab build: encrypted backup and restore
+
+### New
+- **Encrypted backup** (Settings > Backup and restore). One file with all SMS (inbox, sent, drafts, failed), Spam status, Guard rules, conversation pin/archive/mute and settings. Protected by a password: PBKDF2-HMAC-SHA256 (200,000 iterations) and AES-256-GCM, with the file header authenticated. The payload also carries its own SHA-256 and record counts.
+- **Saved only where you choose** (Storage Access Framework). SMS Core keeps no copy and sends nothing.
+- **Verified after writing.** Every backup is read back from the chosen file, decrypted and compared with what was meant to be saved. The result ("verified" or "NOT verified") is shown, remembered, and included in Diagnostics.
+- **Restore with preview.** Shows backup date, how many SMS will be added, how many are already on the phone and will be skipped, how many go back to Spam, new rules, and optional settings. Nothing changes until you confirm.
+- **No duplicates, no losses.** Messages are matched by box, sender, time (ms) and exact text, never text alone. If the backup has a message k times and the phone has it e times, k − e copies are added, so identical legitimate messages are kept and restoring twice adds nothing the second time.
+- **Restore never deletes or overwrites.** Outbox/queued messages are stored as failed, so a restore can never send anything. Rules already on the phone are not duplicated. Conversation flags are only turned on, never off.
+- Clear errors for a wrong password or damaged file (indistinguishable by design), a non-backup file, or a backup from a newer version.
+- New `backup` module (pure Kotlin) with 15 unit tests, run in CI.
+
+### Known limitations
+- MMS are not included yet (their count is shown and stored in the backup). MMS support is planned for V0.5.
+- The whole backup is held in memory while encrypting and decrypting. This is fine for SMS history (text only) but is not yet tested on very large histories (100,000+ messages).
+
+
 ## 0.3.1 (versionCode 4), lab build
 
 From the owner's V0.3 device test (Samsung SM-S918B, Android 17, two SIMs: 20 received, 20 saved, 0 receive errors; 2 locked boots with 0 messages delivered while locked, confirming Android held SMS until unlock).

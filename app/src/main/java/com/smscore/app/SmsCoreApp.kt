@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import com.smscore.app.data.AppDatabase
+import com.smscore.app.data.BackupRepository
 import com.smscore.app.data.ContactsRepository
 import com.smscore.app.data.GuardRepository
 import com.smscore.app.data.Health
@@ -43,6 +44,7 @@ class SmsCoreApp : Application() {
     lateinit var journal: RecoveryJournal private set
     lateinit var lockedJournal: RecoveryJournal private set
     lateinit var recovery: Recovery private set
+    lateinit var backup: BackupRepository private set
 
     @Volatile private var ready = false
 
@@ -84,6 +86,7 @@ class SmsCoreApp : Application() {
             notifications = Notifications(this, contacts, prefs, health)
             sender = SmsSender(this, sms, db, prefs, health)
             journal = RecoveryJournal(java.io.File(filesDir, "recovery"))
+            backup = BackupRepository(this, db, prefs, sms, health)
             recovery = Recovery(this, journal, lockedJournal, sms, guard, health, notifications, prefs, db)
             ready = true
         }

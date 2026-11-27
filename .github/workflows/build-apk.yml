@@ -35,8 +35,8 @@ jobs:
             echo "::warning::SMSCORE_KEYSTORE_B64 secret not set. The APK is signed with a throwaway debug key and will not install over a previous build."
           fi
 
-      - name: Unit tests (Guard engine)
-        run: ./gradlew --no-daemon :guard:test
+      - name: Unit tests (Guard engine, backup format)
+        run: ./gradlew --no-daemon :guard:test :backup:test
 
       - name: Build debug APK
         env:
@@ -62,5 +62,7 @@ jobs:
         if: always()
         with:
           name: test-reports
-          path: guard/build/reports/tests/
+          path: |
+            guard/build/reports/tests/
+            backup/build/reports/tests/
           if-no-files-found: ignore

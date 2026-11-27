@@ -12,8 +12,8 @@ android {
         applicationId = "com.smscore.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.3.1"
+        versionCode = 5
+        versionName = "0.4"
     }
 
     // Test signing key comes from the environment (a GitHub Actions secret in CI), never from the repo.
@@ -56,6 +56,7 @@ android {
 
 dependencies {
     implementation(project(":guard"))
+    implementation(project(":backup"))
 
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")
