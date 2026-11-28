@@ -90,6 +90,8 @@ class SmsCoreApp : Application() {
             db = AppDatabase(this)
             prefs = Prefs(this)
             contacts = ContactsRepository(this)
+            contacts.loadNicknames = { db.nicknames().mapValues { it.value.second } }
+            db.onNicknamesChanged = { contacts.invalidateNicknames() }
             sms = SmsRepository(this, contacts, db)
             trash = com.smscore.app.data.TrashRepository(contentResolver, db, sms, health)
             guard = GuardRepository(db, prefs, contacts, sms, health, trash)

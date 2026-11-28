@@ -49,6 +49,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -86,7 +87,6 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val all by live<List<Conversation>?>(null) { app.sms.conversations() }
-    val hiddenCount by live(0) { app.db.quarantineCount() }
     val list = all.orEmpty().filter { it.archived == archived }
     val archivedCount = all.orEmpty().count { it.archived }
     var selected by remember { mutableStateOf(setOf<Long>()) }
@@ -107,10 +107,12 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
     var managing by remember { mutableStateOf<com.smscore.app.data.AppDatabase.Category?>(null) }
     var renaming by remember { mutableStateOf<com.smscore.app.data.AppDatabase.Category?>(null) }
     var moving by remember { mutableStateOf<Set<Long>?>(null) }
+    // V1.1: in "All", pinned conversations sit in their own card at the top (where the Guard notice was).
+    val pinned = if (!archived && filter == -1L) list.filter { it.pinned } else emptyList()
     val shown = when {
         filter == -2L -> list.filter { it.unreadCount > 0 }
         filter > 0 -> list.filter { it.category == filter }
-        else -> list
+        else -> list.filter { !it.pinned || archived }
     }
     val title = when {
         selecting -> pluralStringResource(R.plurals.n_selected, selected.size, selected.size)
@@ -156,7 +158,7 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
             header = if (!selecting) null else ({
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton({ selected = emptySet() }) { Icon(Icons.Default.Close, stringResource(R.string.action_cancel)) }
-                    TextButton({ selected = if (selected.size == shown.size) emptySet() else shown.map { it.threadId }.toSet() }) {
+                    TextButton({ val everyone = (pinned + shown).map { it.threadId }.toSet(); selected = if (selected == everyone) emptySet() else everyone }) {
                         Text(stringResource(R.string.action_select_all))
                     }
                     Spacer(Modifier.weight(1f))
@@ -204,16 +206,15 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
         ) {
             if (!archived) {
                 item { DefaultAppCard() }
-                if (hiddenCount > 0) item {
-                    InfoCard(
-                        stringResource(R.string.guard_hidden_title),
-                        pluralStringResource(R.plurals.guard_hidden_body, hiddenCount, hiddenCount),
-                    ) {
-                        TextButton(onClick = { nav.navigate(Routes.SPAM) }) { Text(stringResource(R.string.action_review)) }
-                    }
+                if (pinned.isNotEmpty()) item(key = "pinned") {
+                    PinnedCard(
+                        pinned, selected,
+                        onClick = { c -> if (selecting) selected = selected.toggle(c.threadId) else nav.navigate(Routes.thread(c.threadId)) },
+                        onLongClick = { c -> selected = selected.toggle(c.threadId) },
+                    )
                 }
             }
-            if (all != null && shown.isEmpty()) item {
+            if (all != null && shown.isEmpty() && pinned.isEmpty()) item {
                 Text(
                     stringResource(if (archived) R.string.empty_archived else R.string.empty_conversations),
                     style = MaterialTheme.typography.bodyLarge,
@@ -304,6 +305,50 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
 
 private fun Set<Long>.toggle(id: Long) = if (id in this) this - id else this + id
 
+/** V1.1: pinned conversations as large avatars in one card, like the phone's own Messages app. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PinnedCard(pinned: List<Conversation>, selected: Set<Long>, onClick: (Conversation) -> Unit, onLongClick: (Conversation) -> Unit) {
+    com.smscore.app.ui.components.CardGroup {
+        Text(
+            stringResource(R.string.pinned_title), style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp),
+        )
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            items(pinned.size, key = { pinned[it].threadId }) { i ->
+                val c = pinned[i]
+                Column(
+                    Modifier
+                        .width(84.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                        .background(if (c.threadId in selected) MaterialTheme.colorScheme.surfaceVariant else androidx.compose.ui.graphics.Color.Transparent)
+                        .combinedClickable(onClick = { onClick(c) }, onLongClick = { onLongClick(c) })
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box {
+                        Avatar(c.title, c.recipients.firstOrNull()?.photoUri.takeIf { !c.isGroup }, size = 56.dp)
+                        if (c.unreadCount > 0) CountBadge(c.unreadCount, Modifier.align(Alignment.TopEnd))
+                        if (c.threadId in selected) Icon(
+                            Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.align(Alignment.BottomEnd).size(20.dp).background(cardColor, shape = androidx.compose.foundation.shape.CircleShape),
+                        )
+                    }
+                    Text(
+                        c.title, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (c.unreadCount > 0) FontWeight.Bold else FontWeight.Normal,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ConversationRow(c: Conversation, selected: Boolean, time: String, onClick: () -> Unit, onLongClick: () -> Unit) {
@@ -327,8 +372,9 @@ private fun ConversationRow(c: Conversation, selected: Boolean, time: String, on
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    c.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium,
+                    // V1.1: the full name or number, on two lines if needed, instead of cutting it off.
+                    c.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleMedium.forContent(c.title),
                     fontWeight = if (unread) FontWeight.Bold else FontWeight.SemiBold,
                     modifier = Modifier.weight(1f, fill = false),
                 )

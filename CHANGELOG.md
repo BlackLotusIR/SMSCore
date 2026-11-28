@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1 (versionCode 16): names for numbers, full titles, pinned card
+
+### New
+- **Names for numbers that are not contacts.** In a conversation, the ⋮ menu has "Add name". The name is shown in place of the number in the list, the conversation, notifications and search. It is kept in SMS Core backups.
+  - "Add to contacts" opens the phone's Contacts app with the number filled in, so the name also shows in other apps.
+  - Samsung Phone's "tags" cannot be read. They are stored in Samsung's own data, and Android gives other apps no way to reach it.
+- **Pinned card.** In "All", pinned conversations appear as large avatars in one card at the top, showing unread counts. Tap to open, long-press to select.
+
+### Changed
+- The conversation list shows the full contact name or number, on two lines if needed.
+- The inbox card saying Guard is hiding messages was removed. The Spam tab already shows the count.
+- Database version 6 adds a `nicknames` table. The migration adds the table and changes nothing else.
+
 ## 1.0 (versionCode 15), first stable release
 
 - Same features and code as 0.9.3, which the owner tested on the release APK ("all is ok"). Only the version and the About line in Settings changed (it no longer says "Lab build").

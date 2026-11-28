@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">SMS Core</string>
+    <string name="action_add_name">Add name</string>
+    <string name="action_edit_name">Change name</string>
+    <string name="action_add_to_contacts">Add to contacts</string>
+    <string name="nickname_title">Name for this number</string>
+    <string name="nickname_label">Name</string>
+    <string name="nickname_note">Shown only in SMS Core, and kept in its backups. To show the name in other apps too, add the number to Contacts.</string>
+    <string name="pinned_title">Pinned</string>
     <string name="tab_messages">Messages</string>
     <string name="tab_guard">Guard</string>
     <string name="tab_spam">Spam</string>

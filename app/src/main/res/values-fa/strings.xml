@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="action_add_name">افزودن نام</string>
+    <string name="action_edit_name">تغییر نام</string>
+    <string name="action_add_to_contacts">افزودن به مخاطبین</string>
+    <string name="nickname_title">نام برای این شماره</string>
+    <string name="nickname_label">نام</string>
+    <string name="nickname_note">فقط در SMS Core نمایش داده می‌شود و در پشتیبان آن ذخیره می‌شود. برای نمایش در برنامه‌های دیگر، شماره را به مخاطبین اضافه کنید.</string>
+    <string name="pinned_title">سنجاق‌شده</string>
     <string name="tab_messages">پیام‌ها</string>
     <string name="tab_guard">محافظ</string>
     <string name="tab_spam">هرزنامه</string>

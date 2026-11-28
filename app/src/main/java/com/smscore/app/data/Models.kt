@@ -7,8 +7,12 @@ data class Contact(
     val number: String,
     val photoUri: Uri? = null,
     val lookupKey: String? = null,
+    /** V1.1: a name the user gave this number inside SMS Core (only when it is not a saved contact). */
+    val nickname: String? = null,
 ) {
-    val displayName: String get() = name ?: number
+    val displayName: String get() = name ?: nickname ?: number
+    /** True when something better than the raw number is shown. */
+    val hasName: Boolean get() = name != null || nickname != null
 }
 
 data class Conversation(

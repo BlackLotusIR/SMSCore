@@ -85,6 +85,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
         createScheduled(db)
         addCategories(db)
         addTrashBatch(db)
+        createNicknames(db)
         db.execSQL(
             """CREATE TABLE audit (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -101,7 +102,31 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
         if (oldVersion < 3) createScheduled(db)
         if (oldVersion < 4) addCategories(db)
         if (oldVersion < 5) addTrashBatch(db)
+        if (oldVersion < 6) createNicknames(db)
     }
+
+    /** V1.1: names the user gives to numbers that are not saved contacts. Keyed by a normalized number. */
+    private fun createNicknames(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS nicknames (key TEXT PRIMARY KEY, number TEXT NOT NULL, name TEXT NOT NULL)")
+    }
+
+    fun nicknames(): Map<String, Pair<String, String>> = readableDatabase.rawQuery("SELECT key, number, name FROM nicknames", null).use { c ->
+        buildMap { while (c.moveToNext()) put(c.getString(0), c.getString(1) to c.getString(2)) }
+    }
+
+    /** [name] null or blank removes the nickname. */
+    fun setNickname(key: String, number: String, name: String?) {
+        val n = name?.trim()?.take(ContactsRepository.MAX_NICKNAME)
+        if (n.isNullOrEmpty()) writableDatabase.delete("nicknames", "key = ?", arrayOf(key))
+        else writableDatabase.insertWithOnConflict("nicknames", null, ContentValues().apply {
+            put("key", key); put("number", number); put("name", n)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+        onNicknamesChanged()
+        changed()
+    }
+
+    /** Set by the app so the contact name cache is refreshed before screens re-query. */
+    @Volatile var onNicknamesChanged: () -> Unit = {}
 
     /** V0.9.1: messages deleted together from one conversation share a batch, shown as one item. */
     private fun addTrashBatch(db: SQLiteDatabase) {
@@ -532,6 +557,6 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
     }
 
     companion object {
-        const val VERSION = 5
+        const val VERSION = 6
     }
 }

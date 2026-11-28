@@ -28,8 +28,25 @@ class ContactsRepository(private val context: Context) {
         )
     }
 
-    /** Looks up the saved contact for a phone number or sender ID. */
+    /** V1.1: set by the app after the database opens; loads key -> nickname. Kept in memory. */
+    @Volatile var loadNicknames: () -> Map<String, String> = { emptyMap() }
+    @Volatile private var nicknames: Map<String, String>? = null
+
+    private fun nicknameOf(key: String): String? =
+        (nicknames ?: runCatching { loadNicknames() }.getOrDefault(emptyMap()).also { nicknames = it })[key]
+
+    /** Call after a nickname changes. */
+    fun invalidateNicknames() { nicknames = null }
+
+    /** Looks up the saved contact for a phone number or sender ID; falls back to the user's nickname. */
     fun lookup(number: String): Contact {
+        val c = lookupContact(number)
+        if (c.name != null) return c
+        val nick = runCatching { nicknameOf(nicknameKey(number)) }.getOrNull()
+        return if (nick != null) c.copy(nickname = nick) else c
+    }
+
+    private fun lookupContact(number: String): Contact {
         if (number.isBlank()) return Contact(null, number)
         cache[number]?.let { return it }
         if (!hasPermission()) return Contact(null, number)
@@ -83,5 +100,25 @@ class ContactsRepository(private val context: Context) {
             }
         }
         return out
+    }
+
+    companion object {
+        const val MAX_NICKNAME = 40
+
+        /**
+         * Same key for 09121234567, +989121234567, 00989121234567 and Persian digits: the last 10 digits.
+         * Sender IDs such as "MyBank" use their lowercase text.
+         */
+        fun nicknameKey(number: String): String {
+            val digits = number.map { ch ->
+                when (ch) { in '۰'..'۹' -> '0' + (ch - '۰'); in '٠'..'٩' -> '0' + (ch - '٠'); else -> ch }
+            }.filter(Char::isDigit).joinToString("")
+            val letters = number.any { it.isLetter() }
+            return when {
+                letters || digits.isEmpty() -> "id:" + number.trim().lowercase()
+                digits.length >= 10 -> digits.takeLast(10)
+                else -> digits
+            }
+        }
     }
 }

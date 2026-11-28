@@ -1,5 +1,6 @@
 package com.smscore.app.ui.screens
 
+import com.smscore.app.ui.components.NicknameDialog
 import com.smscore.app.ui.components.forContent
 import com.smscore.app.ui.components.ScheduledCard
 import com.smscore.app.ui.components.ScheduleDialog
@@ -118,6 +119,7 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
     var actionsFor by remember { mutableStateOf<Message?>(null) }
     var confirmSend by remember { mutableStateOf(false) }
     var confirmDeleteThread by remember { mutableStateOf(false) }
+    var editingName by remember { mutableStateOf(false) }
     var confirmDeleteMsg by remember { mutableStateOf<Message?>(null) }
     var retryFor by remember { mutableStateOf<Message?>(null) }
     var details by remember { mutableStateOf<Message?>(null) }
@@ -178,7 +180,7 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
                         Avatar(title, conversation?.recipients?.firstOrNull()?.photoUri.takeIf { single }, size = 36.dp)
                         Column(Modifier.padding(start = 12.dp)) {
                             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
-                            val subtitle = conversation?.recipients?.singleOrNull()?.takeIf { it.name != null }?.number
+                            val subtitle = conversation?.recipients?.singleOrNull()?.takeIf { it.hasName }?.number
                             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -193,6 +195,23 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
                             onClick = { menu = false; app.appScope.launch { app.db.setMuted(listOf(threadId), !flags.muted) } })
                         DropdownMenuItem(text = { Text(stringResource(if (conversation?.archived == true) R.string.action_unarchive else R.string.action_archive)) },
                             onClick = { menu = false; app.appScope.launch { app.db.setArchived(listOf(threadId), conversation?.archived != true) } })
+                        val person = conversation?.recipients?.singleOrNull()
+                        if (single && person != null && person.name == null) {
+                            // V1.1: not a saved contact. Name it inside SMS Core, or add it to Contacts.
+                            DropdownMenuItem(text = { Text(stringResource(if (person.nickname != null) R.string.action_edit_name else R.string.action_add_name)) },
+                                onClick = { menu = false; editingName = true })
+                            if (person.number.any(Char::isDigit) && person.number.none(Char::isLetter)) {
+                                DropdownMenuItem(text = { Text(stringResource(R.string.action_add_to_contacts)) },
+                                    onClick = {
+                                        menu = false
+                                        runCatching {
+                                            ctx.startActivity(Intent(Intent.ACTION_INSERT, android.provider.ContactsContract.Contacts.CONTENT_URI)
+                                                .putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, person.number)
+                                                .apply { person.nickname?.let { putExtra(android.provider.ContactsContract.Intents.Insert.NAME, it) } })
+                                        }
+                                    })
+                            }
+                        }
                         if (single) {
                             val blocked = remember(addresses, flags) { app.guard.isBlocked(addresses[0]) }
                             DropdownMenuItem(text = { Text(stringResource(if (blocked) R.string.action_unblock else R.string.action_block)) },
@@ -401,6 +420,15 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
         )
     }
 
+    val namePerson = conversation?.recipients?.singleOrNull()
+    if (editingName && namePerson != null) {
+        NicknameDialog(namePerson.number, namePerson.nickname, onDismiss = { editingName = false }) { name ->
+            editingName = false
+            app.appScope.launch {
+                app.db.setNickname(com.smscore.app.data.ContactsRepository.nicknameKey(namePerson.number), namePerson.number, name)
+            }
+        }
+    }
     if (confirmDeleteThread) {
         AlertDialog(
             onDismissRequest = { confirmDeleteThread = false },

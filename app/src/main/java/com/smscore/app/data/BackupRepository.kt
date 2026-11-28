@@ -103,6 +103,7 @@ class BackupRepository(
                 BLOB_RULES to RuleJson.export(db.rules()),
                 BLOB_SETTINGS to settingsJson(prefs.current),
                 BLOB_THREADS to threadFlagsJson(),
+                BLOB_NICKNAMES to nicknamesJson(),
             ),
             skippedMms = mms,
         )
@@ -188,6 +189,7 @@ class BackupRepository(
         var nextPriority = db.nextPriority()
         for (r in preview.newRules) db.upsertRule(r.copy(id = 0, priority = nextPriority++))
         preview.content.blobs[BLOB_THREADS]?.let { runCatching { restoreThreadFlags(it) } }
+        preview.content.blobs[BLOB_NICKNAMES]?.let { runCatching { restoreNicknames(it) } }
         val settingsDone = restoreSettings && preview.content.blobs[BLOB_SETTINGS]?.let { s ->
             runCatching { prefs.update { cur -> settingsFrom(s, cur) } }.isSuccess
         } == true
@@ -223,6 +225,22 @@ class BackupRepository(
             autoDownloadMms = o.optBoolean("mms_auto_download", cur.autoDownloadMms),
             groupMms = o.optBoolean("group_mms", cur.groupMms),
         )
+    }
+
+    private fun nicknamesJson(): String = JSONArray().apply {
+        db.nicknames().values.forEach { (number, name) -> put(JSONObject().put("number", number).put("name", name)) }
+    }.toString()
+
+    /** Adds names that this phone does not have yet; never overwrites a name set here. */
+    private fun restoreNicknames(json: String) {
+        val a = JSONArray(json)
+        val existing = db.nicknames()
+        for (i in 0 until minOf(a.length(), 5_000)) {
+            val o = a.getJSONObject(i)
+            val number = o.optString("number").take(64)
+            val key = ContactsRepository.nicknameKey(number)
+            if (number.isNotBlank() && key !in existing) db.setNickname(key, number, o.optString("name"))
+        }
     }
 
     /** Conversation flags are keyed by participants, because thread ids differ between phones. */
@@ -287,6 +305,7 @@ class BackupRepository(
         const val BLOB_RULES = "rules"
         const val BLOB_SETTINGS = "settings"
         const val BLOB_THREADS = "thread_flags"
+        const val BLOB_NICKNAMES = "nicknames"
         const val MIME = "application/octet-stream"
         const val EXTENSION = "smscore"
     }
