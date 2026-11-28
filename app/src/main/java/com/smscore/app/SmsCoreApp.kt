@@ -64,6 +64,12 @@ class SmsCoreApp : Application() {
         super.onCreate()
         instance = this
         health = Health(this)
+        // V0.9: remember crashes (type and SMS Core frame only) for Diagnostics, then let Android handle them.
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            runCatching { health.crash(e) }
+            previous?.uncaughtException(t, e)
+        }
         lockedJournal = DirectBoot.journal(this)
         runCatching { Notifications.createChannels(this) }
         if (!ensureReady()) {

@@ -471,7 +471,7 @@ private fun MmsImage(uri: Uri, onClick: () -> Unit = {}) {
 }
 
 @Composable
-private fun Composer(
+internal fun Composer(
     text: String, onText: (String) -> Unit, sims: List<SimCard>, sub: Int, onSub: (Int) -> Unit,
     multiSim: Boolean, sending: Boolean, onSend: () -> Unit,
     attachments: List<Uri> = emptyList(), onAttach: () -> Unit = {}, onRemoveAttachment: (Uri) -> Unit = {},

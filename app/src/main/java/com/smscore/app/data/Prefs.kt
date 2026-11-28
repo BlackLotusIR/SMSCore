@@ -34,7 +34,11 @@ data class AppSettings(
     val groupMms: Boolean = false,
     /** V0.8: ask for fingerprint, face or screen lock when opening SMS Core. */
     val appLock: Boolean = false,
+    /** Lock again after this long in the background: 30, 60, 120 or 300 seconds. */
+    val lockAfterSeconds: Int = 30,
 )
+
+val LOCK_CHOICES = listOf(30, 60, 120, 300)
 
 class Prefs(context: Context) {
     private val sp: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -58,6 +62,7 @@ class Prefs(context: Context) {
         autoDownloadMms = sp.getBoolean("mms_auto_download", true),
         groupMms = sp.getBoolean("group_mms", false),
         appLock = sp.getBoolean("app_lock", false),
+        lockAfterSeconds = sp.getInt("lock_after_s", 30).takeIf { it in LOCK_CHOICES } ?: 30,
     )
 
     @Synchronized
@@ -77,6 +82,7 @@ class Prefs(context: Context) {
             .putBoolean("mms_auto_download", s.autoDownloadMms)
             .putBoolean("group_mms", s.groupMms)
             .putBoolean("app_lock", s.appLock)
+            .putInt("lock_after_s", s.lockAfterSeconds)
             .apply()
         _settings.value = s
     }

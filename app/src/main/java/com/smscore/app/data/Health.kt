@@ -35,6 +35,21 @@ class Health(context: Context) {
     }
 
     /**
+     * V0.9: records an uncaught crash as exception type and the first SMS Core stack frame.
+     * Never the exception message, which could contain message text or numbers.
+     */
+    @Synchronized fun crash(e: Throwable) {
+        val frame = e.stackTrace.firstOrNull { it.className.startsWith("com.smscore") }
+            ?.let { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" } ?: "?"
+        p.edit().putInt("crash", p.getInt("crash", 0) + 1)
+            .putString("last_crash", "${e.javaClass.simpleName} at $frame")
+            .putLong("last_crash_time", System.currentTimeMillis()).commit()
+    }
+
+    fun lastCrash(): String? = p.getString("last_crash", null)
+    fun lastCrashTime(): Long = p.getLong("last_crash_time", 0)
+
+    /**
      * One-time merge of the V0.1/V0.2 counters, which were kept in credential-encrypted
      * storage. Call only when the user is unlocked. Counts are added, never overwritten.
      */
@@ -78,7 +93,7 @@ class Health(context: Context) {
             "received_locked", "saved_locked", "locked_filtered",
             "recovered", "journal_reconciled", "recovery_failed",
             "guard_quarantined", "guard_kept", "guard_protected", "guard_error", "restored", "spam_deleted", "trashed", "trash_restored", "trash_purged", "trash_restore_failed",
-            "scheduled_created", "scheduled_sent", "scheduled_failed", "scheduled_missed", "app_unlocked",
+            "scheduled_created", "scheduled_sent", "scheduled_failed", "scheduled_missed", "app_unlocked", "crash",
             "send_requested", "send_confirmed", "send_failed", "send_partial_failed", "send_error",
             "send_status_error", "delivered", "delivery_failed",
             "notification_error", "mms_unsupported", "mms_error",

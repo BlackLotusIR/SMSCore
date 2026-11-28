@@ -79,6 +79,11 @@ fun NewConversationScreen(nav: NavController, initialTo: List<String>, initialBo
     var simMenu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
+    var scheduling by remember { mutableStateOf(false) }
+    var attachments by remember { mutableStateOf(listOf<android.net.Uri>()) }
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) attachments = (attachments + uri).takeLast(3)
+    }
     val sims by live(emptyList<SimCard>()) { app.sms.simCards() }
     val contacts by produceState(emptyList<Contact>()) { value = withContext(Dispatchers.IO) { app.contacts.allPhoneContacts() } }
     val q = TextNormalizer.normalize(query)
@@ -97,7 +102,8 @@ fun NewConversationScreen(nav: NavController, initialTo: List<String>, initialBo
         if (sending) return
         sending = true
         scope.launch {
-            val r = withContext(Dispatchers.IO) { app.sender.send(recipients, body, effectiveSub) }
+            val images = attachments
+            val r = withContext(Dispatchers.IO) { app.sender.send(recipients, body, effectiveSub, images) }
             sending = false
             when (r) {
                 is SendResult.Submitted -> {
@@ -117,34 +123,32 @@ fun NewConversationScreen(nav: NavController, initialTo: List<String>, initialBo
             )
         },
         bottomBar = {
-            Surface(tonalElevation = 2.dp) {
-                Row(Modifier.navigationBarsPadding().imePadding().padding(8.dp), verticalAlignment = Alignment.Bottom) {
-                    if (sims.size > 1) Column {
-                        TextButton({ simMenu = true }) {
-                            val cur = sims.firstOrNull { it.subscriptionId == sub }
-                            if (cur != null) { SimBadge(cur, height = 18.dp); Text("  " + cur.label) } else Text(stringResource(R.string.sim_choose))
-                        }
-                        DropdownMenu(simMenu, { simMenu = false }) {
-                            sims.forEach { s -> DropdownMenuItem(leadingIcon = { SimBadge(s, height = 18.dp) }, text = { Text(s.label) }, onClick = { simMenu = false; sub = s.subscriptionId }) }
-                        }
+            Composer(
+                text = body, onText = { body = it }, sims = sims, sub = effectiveSub, onSub = { sub = it },
+                multiSim = sims.size > 1, sending = sending,
+                attachments = attachments,
+                onAttach = { picker.launch("image/*") },
+                onRemoveAttachment = { u -> attachments = attachments - u },
+                onSchedule = {
+                    addTyped()
+                    when {
+                        recipients.isEmpty() -> Toast.makeText(ctx, R.string.schedule_add_recipient, Toast.LENGTH_LONG).show()
+                        body.isBlank() -> Toast.makeText(ctx, R.string.schedule_write_first, Toast.LENGTH_LONG).show()
+                        attachments.isNotEmpty() -> Toast.makeText(ctx, R.string.schedule_no_pictures, Toast.LENGTH_LONG).show()
+                        sims.size > 1 && sub < 0 -> Toast.makeText(ctx, R.string.err_choose_sim, Toast.LENGTH_LONG).show()
+                        else -> scheduling = true
                     }
-                    OutlinedTextField(body, { body = it }, Modifier.weight(1f), placeholder = { Text(stringResource(R.string.compose_hint)) }, shape = RoundedCornerShape(24.dp))
-                    Spacer(Modifier.size(8.dp))
-                    FilledIconButton(
-                        onClick = {
-                            addTyped()
-                            when {
-                                recipients.isEmpty() -> Unit
-                                sims.size > 1 && sub < 0 -> Toast.makeText(ctx, R.string.err_choose_sim, Toast.LENGTH_LONG).show()
-                                recipients.size > 1 || app.prefs.current.confirmBeforeSend -> confirm = true
-                                else -> sendNow()
-                            }
-                        },
-                        enabled = body.isNotBlank() && (recipients.isNotEmpty() || query.isNotBlank()) && !sending,
-                        modifier = Modifier.size(52.dp),
-                    ) { Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.action_send)) }
-                }
-            }
+                },
+                onSend = {
+                    addTyped()
+                    when {
+                        recipients.isEmpty() -> Unit
+                        sims.size > 1 && sub < 0 -> Toast.makeText(ctx, R.string.err_choose_sim, Toast.LENGTH_LONG).show()
+                        recipients.size > 1 || app.prefs.current.confirmBeforeSend -> confirm = true
+                        else -> sendNow()
+                    }
+                },
+            )
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -188,6 +192,24 @@ fun NewConversationScreen(nav: NavController, initialTo: List<String>, initialBo
                     }
                 }
             }
+        }
+    }
+
+    if (scheduling) com.smscore.app.ui.components.ScheduleDialog(onDismiss = { scheduling = false }) { due ->
+        scheduling = false
+        val to = recipients
+        val text = body
+        val subId = effectiveSub
+        scope.launch {
+            val threadId = withContext(Dispatchers.IO) {
+                val t = runCatching { app.sms.threadIdFor(to) }.getOrDefault(-1L)
+                app.scheduler.schedule(t, to, text, subId, due)
+                // A brand-new conversation has no messages yet, so open the Scheduled list instead.
+                if (t > 0 && app.sms.conversation(t) != null) t else -1L
+            }
+            Toast.makeText(ctx, ctx.getString(R.string.scheduled_for, com.smscore.app.ui.components.fullTime(ctx, due)), Toast.LENGTH_LONG).show()
+            nav.popBackStack()
+            nav.navigate(if (threadId > 0) Routes.thread(threadId) else Routes.SCHEDULED)
         }
     }
 

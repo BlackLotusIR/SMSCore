@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9 (versionCode 11), release candidate: stability and compatibility
+
+### New
+- **Schedule from New message.** The New message screen now uses the same message box as conversations: + > Picture or Schedule message. After scheduling, the conversation opens; for a brand-new contact, the Scheduled list opens.
+- **App lock timer:** choose 30 seconds, 1, 2 or 5 minutes before the app locks again (Settings > Privacy).
+- **Self-test** (Settings > Advanced > Diagnostics > Run self-test). These are read-only checks, and nothing is changed or sent:
+  - database integrity
+  - SMS store access
+  - default-app role
+  - recovery journals
+  - Guard rules
+  - an in-memory backup encryption round trip
+  - notifications
+  - scheduled-message alarms
+  - Trash
+  - recorded crashes
+
+  The results are added to the shared Diagnostics report.
+- **Crash recording.** An app crash is recorded as its type and SMS Core code location only (never the error message, which could contain text or numbers). Diagnostics shows the count and the last one.
+- `docs/RC_TEST_PLAN.md`: regression checklist and compatibility matrix for the release candidate.
+
 ## 0.8.1 (versionCode 10), lab build: categories and V0.8 fixes
 
 ### New

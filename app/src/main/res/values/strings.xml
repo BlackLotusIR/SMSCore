@@ -423,7 +423,7 @@ Rules added: %4$d</string>
     <string name="lock_unlock">Unlock</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_app_lock">App lock</string>
-    <string name="settings_app_lock_desc">Ask for fingerprint, face or screen lock when opening SMS Core, and after 30 seconds in the background. Notifications follow the lock-screen preview setting below.</string>
+    <string name="settings_app_lock_desc">Ask for fingerprint, face or screen lock when opening SMS Core and after the time below in the background. Notifications follow the lock-screen preview setting below.</string>
     <string name="settings_app_lock_no_screen_lock">Set a screen lock on the phone first.</string>
     <string name="settings_app_lock_failed">Could not verify. App lock was not turned on.</string>
     <string name="category_new">New category</string>
@@ -433,6 +433,14 @@ Rules added: %4$d</string>
     <string name="category_delete_note">Deleting a category keeps its conversations; they just no longer have a category.</string>
     <string name="category_move">Move to category</string>
     <string name="category_none">No category</string>
+    <string name="schedule_add_recipient">Add a recipient first.</string>
+    <string name="settings_lock_after">Lock again after leaving the app for</string>
+    <string name="lock_after_seconds">%1$d s</string>
+    <string name="lock_after_minutes">%1$d min</string>
+    <string name="diag_selftest">Self-test</string>
+    <string name="diag_selftest_desc">Read-only checks of storage, permissions, Guard, backup encryption and alarms. Nothing is changed or sent.</string>
+    <string name="diag_selftest_run">Run self-test</string>
+    <string name="diag_selftest_running">Running…</string>
     <plurals name="confirm_send_group">
         <item quantity="one">This sends a separate SMS to %d recipient.</item>
         <item quantity="other">This sends a separate SMS to each of %d recipients. Replies arrive in separate conversations. This is not a group MMS.</item>

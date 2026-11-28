@@ -104,6 +104,17 @@ fun SettingsScreen(nav: NavController) {
                         }
                     }
                 }
+                if (s.appLock) {
+                    Text(stringResource(R.string.settings_lock_after), style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp))
+                    Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        com.smscore.app.data.LOCK_CHOICES.forEach { secs ->
+                            FilterChip(s.lockAfterSeconds == secs, { app.prefs.update { it.copy(lockAfterSeconds = secs) } }, label = {
+                                Text(if (secs < 60) stringResource(R.string.lock_after_seconds, secs) else stringResource(R.string.lock_after_minutes, secs / 60))
+                            })
+                        }
+                    }
+                }
             }
         }
         item {

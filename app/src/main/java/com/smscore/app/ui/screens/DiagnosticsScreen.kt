@@ -1,5 +1,8 @@
 package com.smscore.app.ui.screens
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import android.content.Intent
 import android.os.Build
 import android.widget.Toast
@@ -109,7 +112,7 @@ private fun bucketName(b: Int): String = when (b) {
 }
 
 /** Sanitized report: counters and states only, never message text or phone numbers. */
-private fun report(ctx: android.content.Context, d: Diag): String = buildString {
+private fun report(ctx: android.content.Context, d: Diag, selfTest: List<com.smscore.app.data.SelfTest.Check>?): String = buildString {
     appendLine("SMS Core diagnostics")
     appendLine("App ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), ${BuildConfig.BUILD_TYPE}")
     appendLine("Device ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
@@ -127,6 +130,11 @@ private fun report(ctx: android.content.Context, d: Diag): String = buildString 
     d.counters.forEach { (k, v) -> appendLine("$k: $v") }
     d.perSim.forEach { (k, v) -> appendLine("$k: $v") }
     appendLine("Last error: ${d.lastError ?: "none"}")
+    SmsCoreApp.instance.health.lastCrash()?.let { appendLine("Last crash: $it · ${fullTime(ctx, SmsCoreApp.instance.health.lastCrashTime())}") }
+    if (selfTest != null) {
+        appendLine("Self-test: ${selfTest.count { it.ok }}/${selfTest.size} passed")
+        selfTest.forEach { appendLine("  ${if (it.ok) "PASS" else "FAIL"} ${it.name}: ${it.detail}") }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -135,6 +143,8 @@ fun DiagnosticsScreen(nav: NavController) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val d by live<Diag?>(null) { collect(ctx) }
+    var selfTest by remember { mutableStateOf<List<com.smscore.app.data.SelfTest.Check>?>(null) }
+    var testing by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -157,6 +167,22 @@ fun DiagnosticsScreen(nav: NavController) {
             Line(stringResource(R.string.diag_notifications), stringResource(if (x.notificationsOn) R.string.yes else R.string.no))
             Line(stringResource(R.string.diag_last_activity), if (x.lastActivity > 0) fullTime(ctx, x.lastActivity) else "—")
             Line(stringResource(R.string.diag_last_error), x.lastError?.let { it + " · " + fullTime(ctx, x.lastErrorTime) } ?: "—")
+
+            SectionHeader(stringResource(R.string.diag_selftest))
+            Text(stringResource(R.string.diag_selftest_desc), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+            selfTest?.forEach { c ->
+                Line((if (c.ok) "✓ " else "✗ ") + c.name, c.detail)
+            }
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Button(enabled = !testing, onClick = {
+                    testing = true
+                    scope.launch {
+                        selfTest = withContext(Dispatchers.IO) { com.smscore.app.data.SelfTest.run(SmsCoreApp.instance) }
+                        testing = false
+                    }
+                }) { Text(stringResource(if (testing) R.string.diag_selftest_running else R.string.diag_selftest_run)) }
+            }
 
             SectionHeader(stringResource(R.string.settings_sims))
             if (x.sims.isEmpty()) Line(stringResource(R.string.err_no_sim), "")
@@ -203,7 +229,7 @@ fun DiagnosticsScreen(nav: NavController) {
 
             OutlinedButton(
                 onClick = {
-                    val text = report(ctx, x)
+                    val text = report(ctx, x, selfTest)
                     ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
                 },
                 modifier = Modifier.padding(16.dp),

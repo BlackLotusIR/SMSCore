@@ -41,9 +41,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // Lock again after 30 seconds in the background.
-        if (SmsCoreApp.instance.prefs.current.appLock && stoppedAt > 0 &&
-            android.os.SystemClock.elapsedRealtime() - stoppedAt > LOCK_AFTER_MILLIS) locked = true
+        // Lock again after the chosen time in the background (30 s to 5 min).
+        val p = SmsCoreApp.instance.prefs.current
+        if (p.appLock && stoppedAt > 0 &&
+            android.os.SystemClock.elapsedRealtime() - stoppedAt > p.lockAfterSeconds * 1000L) locked = true
         if (locked) unlock()
     }
 
@@ -120,7 +121,6 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        const val LOCK_AFTER_MILLIS = 30_000L
         const val EXTRA_THREAD_ID = "com.smscore.app.THREAD_ID"
         const val EXTRA_SCREEN = "com.smscore.app.SCREEN"
         const val SCREEN_SPAM = "spam"
