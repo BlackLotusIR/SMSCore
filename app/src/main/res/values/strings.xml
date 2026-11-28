@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">SMS Core</string>
+    <string name="compose_invalid_recipient">“%1$s” is not a phone number. Pick a contact from the list or type a number.</string>
     <string name="action_add_name">Add name</string>
     <string name="action_edit_name">Change name</string>
     <string name="action_add_to_contacts">Add to contacts</string>

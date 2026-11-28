@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="compose_invalid_recipient">«%1$s» شماره تلفن نیست. یک مخاطب از فهرست انتخاب کنید یا شماره وارد کنید.</string>
     <string name="action_add_name">افزودن نام</string>
     <string name="action_edit_name">تغییر نام</string>
     <string name="action_add_to_contacts">افزودن به مخاطبین</string>

@@ -80,10 +80,14 @@ class SmsRepository(
                         date = visible.date
                     }
                 }
-                val recipients = (c.getString(3) ?: "")
+                var recipientAddresses = (c.getString(3) ?: "")
                     .split(' ')
                     .mapNotNull { it.toLongOrNull()?.let(addresses::get) }
-                    .map(contacts::lookup)
+                    .filter { it.isNotBlank() }
+                // V1.4: some phones leave recipient_ids unresolved; fall back to the messages' own addresses
+                // instead of showing "Unknown".
+                if (recipientAddresses.isEmpty()) recipientAddresses = addressesInThread(id)
+                val recipients = recipientAddresses.map(contacts::lookup)
                 val f = flags[id]
                 out += Conversation(
                     threadId = id,
@@ -103,6 +107,14 @@ class SmsRepository(
         out.sortWith(compareByDescending<Conversation> { it.pinned }.thenByDescending { it.date })
         return out
     }
+
+    private fun addressesInThread(threadId: Long): List<String> = runCatching {
+        resolver.query(
+            Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms.ADDRESS),
+            "${Telephony.Sms.THREAD_ID} = ?", arrayOf(threadId.toString()), "${Telephony.Sms.DATE} DESC LIMIT 200"
+        )?.use { c -> buildList { while (c.moveToNext()) c.getString(0)?.takeIf { it.isNotBlank() }?.let(::add) } }.orEmpty()
+            .distinctBy { ContactsRepository.nicknameKey(it) }
+    }.getOrDefault(emptyList())
 
     fun conversation(threadId: Long): Conversation? = conversations().firstOrNull { it.threadId == threadId }
 

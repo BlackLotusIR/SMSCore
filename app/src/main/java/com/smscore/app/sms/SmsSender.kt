@@ -79,16 +79,21 @@ class SmsSender(
             }
         }
 
-        val threadId = runCatching { sms.threadIdFor(recipients) }.getOrDefault(-1L)
+        // V1.4: each recipient gets the SMS in its own one-to-one conversation (replies arrive there too).
+        // V1.3 and older filed every copy under one shared multi-recipient thread, shown as "Unknown".
         var submitted = 0
         var lastError: SendError? = null
+        var lastThread = -1L
         for (address in recipients) {
+            val threadId = runCatching { sms.threadIdFor(listOf(address)) }.getOrDefault(-1L)
             val uri = sms.insertOutgoing(address, body, sub, threadId, prefs.current.deliveryReports)
             if (uri == null) { lastError = SendError.STORAGE; health.error("send_error", "outbox insert failed"); continue }
             if (submit(uri, address, body, sub)) submitted++ else lastError = SendError.PLATFORM
+            if (threadId > 0) { db.setPreferredSub(threadId, sub); lastThread = threadId }
         }
-        if (threadId > 0) db.setPreferredSub(threadId, sub)
-        return if (submitted > 0) SendResult.Submitted(threadId, submitted) else SendResult.Failed(lastError ?: SendError.PLATFORM)
+        // Open the conversation only for a single recipient; several go back to the list.
+        val open = if (recipients.size == 1) lastThread else -1L
+        return if (submitted > 0) SendResult.Submitted(open, submitted) else SendResult.Failed(lastError ?: SendError.PLATFORM)
     }
 
     /** User-initiated retry of a failed (or stuck) message, on an explicitly chosen SIM. */

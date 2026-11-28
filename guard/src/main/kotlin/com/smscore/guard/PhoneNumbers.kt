@@ -11,6 +11,36 @@ object PhoneNumbers {
         return if (trimmed.startsWith("+") && d.isNotEmpty()) "+$d" else d
     }
 
+    /**
+     * V1.4: what may be typed as an SMS recipient. Returns the cleaned address (Latin digits, optional
+     * leading "+", and "*"/"#" for service codes), or null when it is not a number at all, e.g. "hhehd".
+     * Spaces, dashes, dots and brackets are ignored; Persian and Arabic digits are accepted.
+     */
+    fun recipientOrNull(raw: String): String? {
+        val t = raw.trim()
+        if (t.isEmpty() || t.length > 40) return null
+        val out = StringBuilder()
+        var digitCount = 0
+        for ((i, ch) in t.withIndex()) {
+            val d = when (ch) {
+                in '0'..'9' -> ch
+                in '۰'..'۹' -> '0' + (ch - '۰')
+                in '٠'..'٩' -> '0' + (ch - '٠')
+                else -> null
+            }
+            when {
+                d != null -> { out.append(d); digitCount++ }
+                ch == '+' && i == 0 -> out.append('+')
+                ch == '*' || ch == '#' -> out.append(ch)
+                ch == ' ' || ch == '-' || ch == '.' || ch == '(' || ch == ')' || ch == '\u200c' || ch == '\u200f' || ch == '\u200e' -> Unit
+                else -> return null
+            }
+        }
+        if (digitCount !in 3..17) return null
+        if (out.startsWith("+") && digitCount < 7) return null
+        return out.toString()
+    }
+
     /** True when the sender has letters, i.e. it is an alphanumeric sender ID, not a dialable number. */
     fun isAlphanumeric(sender: String): Boolean = sender.any { it.isLetter() }
 

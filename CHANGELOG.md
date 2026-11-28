@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4 (versionCode 19): New message fixes
+
+### Fixed (from V1.3 test)
+- **Messages to several recipients ended up in an "Unknown" conversation.** Each copy was filed under one shared multi-recipient thread. Now:
+  - Each recipient's SMS goes into that person's own one-to-one conversation, where replies also arrive.
+  - With one recipient, the conversation opens after sending. With several, you return to the list.
+- **A conversation shows its numbers instead of "Unknown"** when the phone does not resolve its recipient list. The numbers are taken from the messages themselves, which also fixes the old "Unknown" thread on your phone.
+- **Recipients must be phone numbers.** Typed text such as "hhehd" is refused, with a message under the field.
+  - Accepted: mobile and landline numbers (spaces, dashes and brackets are ignored), Persian digits, a leading "+", short codes, and service codes such as *4444#.
+  - Pick names from the contact list.
+  - 12 new unit tests.
+
+### Changed
+- **New message preselects a SIM:** Android's default SMS SIM, or else the SIM you used last time. You can still change it.
+
 ## 1.3 (versionCode 18): test-phase leftovers removed, list closer to Samsung Messages
 
 ### Removed

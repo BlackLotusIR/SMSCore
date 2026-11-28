@@ -91,11 +91,26 @@ fun NewConversationScreen(nav: NavController, initialTo: List<String>, initialBo
         TextNormalizer.normalize(it.name.orEmpty()).contains(q) || it.number.filter(Char::isDigit).contains(q.filter(Char::isDigit).ifEmpty { "\u0000" })
     }
     val effectiveSub = if (sims.size == 1) sims[0].subscriptionId else sub
+    // V1.4: start with Android's default SMS SIM, or else the SIM used last from this screen. Still changeable.
+    androidx.compose.runtime.LaunchedEffect(sims) {
+        if (sub < 0 && sims.size > 1) {
+            val ids = sims.map { it.subscriptionId }
+            val system = android.telephony.SubscriptionManager.getDefaultSmsSubscriptionId()
+            val last = ctx.getSharedPreferences("internal", android.content.Context.MODE_PRIVATE).getInt("last_new_message_sub", -1)
+            sub = when { system in ids -> system; last in ids -> last; else -> -1 }
+        }
+    }
+    var invalid by remember { mutableStateOf<String?>(null) }
 
-    fun addTyped() {
+    /** Adds the typed text as a recipient only if it is a phone number or service code. Returns false if not. */
+    fun addTyped(): Boolean {
         val t = query.trim()
-        if (t.isNotEmpty() && t.length <= 40 && t !in recipients) recipients = recipients + t
-        query = ""
+        if (t.isEmpty()) return true
+        val clean = com.smscore.guard.PhoneNumbers.recipientOrNull(t)
+        if (clean == null) { invalid = t; return false }
+        if (clean !in recipients) recipients = recipients + clean
+        query = ""; invalid = null
+        return true
     }
 
     fun sendNow() {
@@ -107,6 +122,8 @@ fun NewConversationScreen(nav: NavController, initialTo: List<String>, initialBo
             sending = false
             when (r) {
                 is SendResult.Submitted -> {
+                    ctx.getSharedPreferences("internal", android.content.Context.MODE_PRIVATE).edit()
+                        .putInt("last_new_message_sub", effectiveSub).apply()
                     nav.popBackStack()
                     if (r.threadId > 0) nav.navigate(Routes.thread(r.threadId))
                 }
@@ -130,7 +147,7 @@ fun NewConversationScreen(nav: NavController, initialTo: List<String>, initialBo
                 onAttach = { picker.launch("image/*") },
                 onRemoveAttachment = { u -> attachments = attachments - u },
                 onSchedule = {
-                    addTyped()
+                    if (!addTyped()) return@Composer
                     when {
                         recipients.isEmpty() -> Toast.makeText(ctx, R.string.schedule_add_recipient, Toast.LENGTH_LONG).show()
                         body.isBlank() -> Toast.makeText(ctx, R.string.schedule_write_first, Toast.LENGTH_LONG).show()
@@ -140,7 +157,7 @@ fun NewConversationScreen(nav: NavController, initialTo: List<String>, initialBo
                     }
                 },
                 onSend = {
-                    addTyped()
+                    if (!addTyped()) return@Composer
                     when {
                         recipients.isEmpty() -> Unit
                         sims.size > 1 && sub < 0 -> Toast.makeText(ctx, R.string.err_choose_sim, Toast.LENGTH_LONG).show()
@@ -163,14 +180,17 @@ fun NewConversationScreen(nav: NavController, initialTo: List<String>, initialBo
                 }
             }
             TextField(
-                query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                query, { query = it; invalid = null }, Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 placeholder = { Text(stringResource(R.string.compose_to_hint)) },
                 singleLine = true,
+                isError = invalid != null,
+                supportingText = invalid?.let { bad -> { Text(stringResource(R.string.compose_invalid_recipient, bad)) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { addTyped() }),
             )
             LazyColumn(Modifier.weight(1f)) {
-                if (query.isNotBlank()) item {
+                // Offer "send to" only for text that is a number; names are picked from the contact list below.
+                if (query.isNotBlank() && com.smscore.guard.PhoneNumbers.recipientOrNull(query) != null) item {
                     Row(Modifier.fillMaxWidth().clickable { addTyped() }.padding(16.dp)) {
                         Text(stringResource(R.string.compose_use_number, query.trim()), color = MaterialTheme.colorScheme.primary)
                     }
