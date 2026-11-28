@@ -7,7 +7,6 @@
     <string name="nickname_title">Name for this number</string>
     <string name="nickname_label">Name</string>
     <string name="nickname_note">Shown only in SMS Core, and kept in its backups. To show the name in other apps too, add the number to Contacts.</string>
-    <string name="pinned_title">Pinned</string>
     <string name="tab_messages">Messages</string>
     <string name="tab_guard">Guard</string>
     <string name="tab_spam">Spam</string>
@@ -44,7 +43,6 @@
     <string name="action_unpin">Unpin</string>
     <string name="action_remove">Remove</string>
     <string name="action_retry">Retry</string>
-    <string name="action_review">Review</string>
     <string name="action_save">Save</string>
     <string name="action_search">Search</string>
     <string name="action_select_all">Select all</string>
@@ -91,7 +89,7 @@
     <string name="detail_time">Time</string>
     <string name="diag_ok_title">No problems detected</string>
     <string name="diag_attention_title">Needs attention</string>
-    <string name="diag_scope_note">These counters only cover events SMS Core observed. They cannot prove that no SMS was missed. Compare against an independent test sender.</string>
+    <string name="diag_scope_note">These counters only cover events SMS Core observed. They cannot prove that no SMS was missed. To check, send numbered messages from another phone and compare.</string>
     <string name="diag_status">Status</string>
     <string name="diag_role">Default SMS app</string>
     <string name="diag_granted">Granted</string>
@@ -101,7 +99,7 @@
     <string name="diag_last_error">Last error</string>
     <string name="diag_recovery">Recovery journal</string>
     <string name="diag_pending_sms">SMS waiting to be saved</string>
-    <string name="diag_pending_mms">MMS payloads kept (not downloadable yet)</string>
+    <string name="diag_pending_mms">MMS waiting for recovery</string>
     <string name="diag_unreadable">Unreadable records (kept)</string>
     <string name="diag_recovery_warning">Do not clear app data or uninstall while records are pending: they may be the only copy.</string>
     <string name="diag_retry">Retry saving now</string>
@@ -127,7 +125,6 @@
     <string name="guard_on_title">Guard is on</string>
     <string name="guard_off_title">Guard is off</string>
     <string name="guard_protection">Protection</string>
-    <string name="guard_hidden_title">Guard is hiding messages</string>
     <string name="kind_text">Text match</string>
     <string name="kind_contact">Sender is a saved contact</string>
     <string name="kind_short_code">Sender is a short code / service number</string>
@@ -135,8 +132,6 @@
     <string name="kind_otp">Looks like a one-time code</string>
     <string name="kind_link">Contains a link</string>
     <string name="kind_sim">Received on SIM</string>
-    <string name="lab_warning_title">Lab build: use a spare phone or test SIM</string>
-    <string name="lab_warning_body">This is a test version. MMS (picture and group messages) cannot be downloaded yet and may be lost, and Direct Boot is not supported. Back up your messages first and keep using your usual app for important messages. You can switch back at any time in Settings.</string>
     <string name="label_attachment">Attachment</string>
     <string name="label_draft">Draft:</string>
     <string name="label_muted">Muted</string>
@@ -301,7 +296,7 @@ Updates signed with the same key normally keep this permission.</string>
     <string name="backup_restore">Restore</string>
     <string name="backup_restore_desc">Adds messages from a backup file. Messages already on this phone are skipped, and nothing is deleted or overwritten. You see a summary before anything changes.</string>
     <string name="backup_restore_button">Restore from file</string>
-    <string name="backup_mms_note">MMS (pictures and group messages) are not included yet. They will be added with MMS support.</string>
+    <string name="backup_mms_note">MMS (pictures and group messages) are not included in backups. They stay in the phone\'s message storage.</string>
     <string name="backup_set_password">Choose a backup password</string>
     <string name="backup_password_note">At least %d characters. Without this password the backup cannot be opened, by you or anyone else. SMS Core does not store it.</string>
     <string name="backup_password">Password</string>
@@ -317,7 +312,7 @@ Updates signed with the same key normally keep this permission.</string>
     <string name="backup_done_body">%1$d SMS and %2$d rules were saved, and the file was read back and checked. Copy it off this phone (computer, USB drive or cloud storage you trust).</string>
     <string name="backup_unverified_title">Backup could not be verified</string>
     <string name="backup_unverified_body">%1$d SMS and %2$d rules were written, but reading the file back did not match. Do not rely on this file. Try again, preferably to another location.</string>
-    <string name="backup_mms_skipped">%d MMS on this phone are not in the backup (not supported yet).</string>
+    <string name="backup_mms_skipped">%d MMS on this phone are not in the backup (backups contain SMS only).</string>
     <string name="backup_failed">The backup could not be written. Nothing on the phone was changed.</string>
     <string name="backup_wrong_password">Wrong password, or the file is damaged.</string>
     <string name="backup_not_a_backup">This is not an SMS Core backup file.</string>
@@ -407,7 +402,7 @@ Rules added: %4$d</string>
     <string name="action_cancel_scheduled">Cancel</string>
     <string name="action_send_now">Send now</string>
     <string name="schedule_write_first">Write the message first.</string>
-    <string name="schedule_no_pictures">Messages with pictures can\'t be scheduled yet.</string>
+    <string name="schedule_no_pictures">Messages with pictures can\'t be scheduled.</string>
     <string name="action_more_options">More options</string>
     <string name="action_attach_picture">Picture</string>
     <string name="action_schedule">Schedule message</string>

@@ -1,5 +1,6 @@
 package com.smscore.app.ui.components
 
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Person
 import android.net.Uri
 import android.text.format.DateFormat
@@ -69,13 +70,38 @@ fun <T> live(initial: T, vararg keys: Any?, query: () -> T): State<T> =
         changes().collect { value = withContext(Dispatchers.IO) { runCatching(query).getOrDefault(value) } }
     }
 
+/** V1.3: soft pastel pairs (top, bottom) for a gentle vertical gradient behind white initials. */
 private val avatarColors = listOf(
-    Color(0xFF1F6F5C), Color(0xFF5B5FA8), Color(0xFFB4690E), Color(0xFF8A4F7D),
-    Color(0xFF2F6E9E), Color(0xFF6E7B2F), Color(0xFFA34A3F), Color(0xFF4A6B63),
+    Color(0xFF9DB8F2) to Color(0xFF7F9FE6), // blue
+    Color(0xFFA6DDA0) to Color(0xFF86C97F), // green
+    Color(0xFF8FD3E8) to Color(0xFF6FBBD6), // sky
+    Color(0xFFF2B38F) to Color(0xFFE6976F), // peach
+    Color(0xFFC6A8EE) to Color(0xFFAB89E0), // lavender
+    Color(0xFFF0A3B8) to Color(0xFFE2849E), // rose
+    Color(0xFF9FD9C6) to Color(0xFF7CC5AE), // mint
+    Color(0xFFE6C98A) to Color(0xFFD6B06A), // sand
 )
 
+/**
+ * "Soheil Tavakoli" -> "ST", "Atefe" -> "A", "مصطفی" -> "م". Two letters only for Latin names
+ * (two Persian letters side by side read as a word, not as initials).
+ */
+internal fun initialsOf(name: String): String? {
+    val words = name.trim().split(Regex("\\s+")).filter { w -> w.any { it.isLetter() } }
+    val first = words.firstOrNull()?.firstOrNull { it.isLetter() } ?: return null
+    val second = words.getOrNull(1)?.firstOrNull { it.isLetter() }
+    val latin = { c: Char -> c in 'A'..'Z' || c in 'a'..'z' }
+    return if (second != null && latin(first) && latin(second)) "${first.uppercaseChar()}${second.uppercaseChar()}"
+    else first.uppercase()
+}
+
 @Composable
-fun Avatar(name: String, photo: Uri?, size: Dp = 44.dp, modifier: Modifier = Modifier) {
+fun Avatar(
+    name: String, photo: Uri?, size: Dp = 44.dp, modifier: Modifier = Modifier,
+    /** False for numbers and sender IDs that are not saved contacts: a grey person, like Samsung Messages. */
+    named: Boolean = true,
+    group: Boolean = false,
+) {
     val ctx = LocalContext.current
     val bitmap by produceState<ImageBitmap?>(null, photo) {
         value = photo?.let { uri ->
@@ -89,22 +115,28 @@ fun Avatar(name: String, photo: Uri?, size: Dp = 44.dp, modifier: Modifier = Mod
     val b = bitmap
     if (b != null) {
         Image(b, null, modifier.size(size).clip(CircleShape), contentScale = ContentScale.Crop)
-    } else {
-        val initial = name.trim().firstOrNull { it.isLetter() }?.uppercase()
-        if (initial == null) {
-            // Unknown number: neutral grey circle with a person, like stock messengers.
-            Box(modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Filled.Person, null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(size * 0.55f),
-                )
-            }
-            return
+        return
+    }
+    val initials = if (named && !group) initialsOf(name) else null
+    if (initials == null) {
+        // Unknown number, sender ID or group: a light grey circle with a soft grey figure.
+        Box(modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(
+                if (group) androidx.compose.material.icons.Icons.Filled.Group else androidx.compose.material.icons.Icons.Filled.Person, null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f), modifier = Modifier.size(size * 0.5f),
+            )
         }
-        Box(
-            modifier.size(size).clip(CircleShape).background(avatarColors[(name.hashCode().absoluteValue) % avatarColors.size]),
-            contentAlignment = Alignment.Center,
-        ) { Text(initial, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = (size.value * 0.42f).sp) }
+        return
+    }
+    val (top, bottom) = avatarColors[(name.hashCode().absoluteValue) % avatarColors.size]
+    Box(
+        modifier.size(size).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(top, bottom))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            initials, color = Color.White, fontWeight = FontWeight.Medium,
+            fontSize = (size.value * if (initials.length > 1) 0.36f else 0.42f).sp,
+        )
     }
 }
 

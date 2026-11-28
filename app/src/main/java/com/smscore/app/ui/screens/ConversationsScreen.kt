@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.smscore.app.R
 import com.smscore.app.data.Conversation
@@ -210,7 +211,7 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
             }
             // V1.2: pinned conversations as full rows (name, time, preview, pin) in their own card, like Samsung Messages.
             itemsIndexed(pinned, key = { _, c -> "p" + c.threadId }) { i, c ->
-                CardItem(i, pinned.size) {
+                CardItem(i, pinned.size, dividerStart = 76) {
                     ConversationRow(
                         c, selected = c.threadId in selected,
                         time = shortTime(ctx, c.date),
@@ -233,7 +234,7 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
                 )
             }
             itemsIndexed(shown, key = { _, c -> c.threadId }) { i, c ->
-                CardItem(i, shown.size) {
+                CardItem(i, shown.size, dividerStart = 76) {
                     ConversationRow(
                         c, selected = c.threadId in selected,
                         time = shortTime(ctx, c.date),
@@ -323,11 +324,14 @@ private fun ConversationRow(c: Conversation, selected: Boolean, time: String, on
             .fillMaxWidth()
             .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else androidx.compose.ui.graphics.Color.Transparent)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 11.dp), // V1.3: denser, like Samsung Messages
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
-            Avatar(c.title, c.recipients.firstOrNull()?.photoUri.takeIf { !c.isGroup }, size = 50.dp)
+            Avatar(
+                c.title, c.recipients.firstOrNull()?.photoUri.takeIf { !c.isGroup }, size = 46.dp,
+                named = c.recipients.firstOrNull()?.hasName == true, group = c.isGroup,
+            )
             if (selected) Icon(
                 Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.align(Alignment.BottomEnd).size(20.dp).background(cardColor, shape = androidx.compose.foundation.shape.CircleShape),
@@ -341,7 +345,7 @@ private fun ConversationRow(c: Conversation, selected: Boolean, time: String, on
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         c.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 21.sp),
                         fontWeight = if (unread) FontWeight.Bold else FontWeight.SemiBold,
                         modifier = Modifier.weight(1f, fill = false),
                     )
@@ -354,7 +358,7 @@ private fun ConversationRow(c: Conversation, selected: Boolean, time: String, on
                 val draft = if (c.hasDraft) stringResource(R.string.label_draft) + " " else ""
                 Text(
                     draft + c.snippet, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodyMedium.forContent(c.snippet),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 18.sp).forContent(c.snippet),
                     color = if (unread) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )

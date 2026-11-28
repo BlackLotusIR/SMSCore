@@ -27,7 +27,6 @@ data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = false,
     val confirmBeforeSend: Boolean = false,
-    val labWarningAccepted: Boolean = false,
     /** Download MMS automatically when they arrive (needs mobile data). */
     val autoDownloadMms: Boolean = true,
     /** Several recipients: one group MMS instead of separate SMS. */
@@ -58,7 +57,6 @@ class Prefs(context: Context) {
         themeMode = enumOr(sp.getString("theme", null), ThemeMode.SYSTEM),
         dynamicColor = sp.getBoolean("dynamic_color", false),
         confirmBeforeSend = sp.getBoolean("confirm_send", false),
-        labWarningAccepted = sp.getBoolean("lab_warning", false),
         autoDownloadMms = sp.getBoolean("mms_auto_download", true),
         groupMms = sp.getBoolean("group_mms", false),
         appLock = sp.getBoolean("app_lock", false),
@@ -78,7 +76,6 @@ class Prefs(context: Context) {
             .putString("theme", s.themeMode.name)
             .putBoolean("dynamic_color", s.dynamicColor)
             .putBoolean("confirm_send", s.confirmBeforeSend)
-            .putBoolean("lab_warning", s.labWarningAccepted)
             .putBoolean("mms_auto_download", s.autoDownloadMms)
             .putBoolean("group_mms", s.groupMms)
             .putBoolean("app_lock", s.appLock)

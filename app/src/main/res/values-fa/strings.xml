@@ -6,7 +6,6 @@
     <string name="nickname_title">نام برای این شماره</string>
     <string name="nickname_label">نام</string>
     <string name="nickname_note">فقط در SMS Core نمایش داده می‌شود و در پشتیبان آن ذخیره می‌شود. برای نمایش در برنامه‌های دیگر، شماره را به مخاطبین اضافه کنید.</string>
-    <string name="pinned_title">سنجاق‌شده</string>
     <string name="tab_messages">پیام‌ها</string>
     <string name="tab_guard">محافظ</string>
     <string name="tab_spam">هرزنامه</string>
@@ -43,7 +42,6 @@
     <string name="action_unpin">برداشتن سنجاق</string>
     <string name="action_remove">حذف</string>
     <string name="action_retry">تلاش دوباره</string>
-    <string name="action_review">بررسی</string>
     <string name="action_save">ذخیره</string>
     <string name="action_search">جستجو</string>
     <string name="action_select_all">انتخاب همه</string>
@@ -90,7 +88,7 @@
     <string name="detail_time">زمان</string>
     <string name="diag_ok_title">مشکلی دیده نشد</string>
     <string name="diag_attention_title">نیاز به بررسی</string>
-    <string name="diag_scope_note">این شمارنده‌ها فقط رویدادهایی را نشان می‌دهند که SMS Core دیده است و ثابت نمی‌کنند هیچ پیامکی از دست نرفته. با یک فرستنده آزمایشی مستقل مقایسه کنید.</string>
+    <string name="diag_scope_note">این شمارنده‌ها فقط رویدادهایی را نشان می‌دهند که SMS Core دیده است و ثابت نمی‌کنند هیچ پیامکی از دست نرفته. برای بررسی، از گوشی دیگری پیام‌های شماره‌دار بفرستید و مقایسه کنید.</string>
     <string name="diag_status">وضعیت</string>
     <string name="diag_role">برنامه پیش‌فرض پیامک</string>
     <string name="diag_granted">اعطا شده</string>
@@ -100,7 +98,7 @@
     <string name="diag_last_error">آخرین خطا</string>
     <string name="diag_recovery">دفترچه بازیابی</string>
     <string name="diag_pending_sms">پیامک‌های منتظر ذخیره</string>
-    <string name="diag_pending_mms">داده‌های MMS نگه‌داشته‌شده (فعلاً قابل دریافت نیست)</string>
+    <string name="diag_pending_mms">MMSهای در انتظار بازیابی</string>
     <string name="diag_unreadable">رکوردهای ناخوانا (نگه‌داشته‌شده)</string>
     <string name="diag_recovery_warning">تا وقتی رکورد معلق وجود دارد، داده‌های برنامه را پاک نکنید و آن را حذف نکنید؛ ممکن است تنها نسخه باشند.</string>
     <string name="diag_retry">تلاش دوباره برای ذخیره</string>
@@ -126,7 +124,6 @@
     <string name="guard_on_title">محافظ روشن است</string>
     <string name="guard_off_title">محافظ خاموش است</string>
     <string name="guard_protection">حفاظت</string>
-    <string name="guard_hidden_title">محافظ پیام‌هایی را پنهان کرده</string>
     <string name="kind_text">تطبیق متن</string>
     <string name="kind_contact">فرستنده مخاطب ذخیره‌شده است</string>
     <string name="kind_short_code">فرستنده سرشماره یا شماره خدماتی است</string>
@@ -134,8 +131,6 @@
     <string name="kind_otp">شبیه رمز یکبار مصرف</string>
     <string name="kind_link">دارای لینک</string>
     <string name="kind_sim">دریافتی روی سیم‌کارت</string>
-    <string name="lab_warning_title">نسخه آزمایشی: از گوشی یا سیم‌کارت آزمایشی استفاده کنید</string>
-    <string name="lab_warning_body">این نسخه آزمایشی است. MMS (پیام تصویری و گروهی) هنوز دریافت نمی‌شود و ممکن است از دست برود و راه‌اندازی مستقیم (Direct Boot) پشتیبانی نمی‌شود. ابتدا از پیام‌ها پشتیبان بگیرید و برای پیام‌های مهم از برنامه همیشگی خود استفاده کنید. هر زمان می‌توانید از تنظیمات برگردید.</string>
     <string name="label_attachment">پیوست</string>
     <string name="label_draft">پیش‌نویس:</string>
     <string name="label_muted">بی‌صدا</string>
@@ -300,7 +295,7 @@
     <string name="backup_restore">بازیابی</string>
     <string name="backup_restore_desc">پیام‌ها را از فایل پشتیبان اضافه می‌کند. پیام‌هایی که روی این گوشی هستند تکرار نمی‌شوند و چیزی حذف یا جایگزین نمی‌شود. پیش از هر تغییری خلاصه را می‌بینید.</string>
     <string name="backup_restore_button">بازیابی از فایل</string>
-    <string name="backup_mms_note">MMS (تصاویر و پیام‌های گروهی) هنوز در پشتیبان نیستند و همراه با پشتیبانی MMS اضافه می‌شوند.</string>
+    <string name="backup_mms_note">MMS (تصاویر و پیام‌های گروهی) در پشتیبان نیستند و در حافظه پیام گوشی باقی می‌مانند.</string>
     <string name="backup_set_password">رمز پشتیبان را انتخاب کنید</string>
     <string name="backup_password_note">دست‌کم %d نویسه. بدون این رمز، هیچ‌کس (حتی خود شما) نمی‌تواند پشتیبان را باز کند. SMS Core آن را ذخیره نمی‌کند.</string>
     <string name="backup_password">رمز</string>
@@ -316,7 +311,7 @@
     <string name="backup_done_body">%1$d پیامک و %2$d قانون ذخیره شد و فایل دوباره خوانده و بررسی شد. آن را بیرون از این گوشی (رایانه، فلش یا فضای ابری مطمئن) کپی کنید.</string>
     <string name="backup_unverified_title">پشتیبان تأیید نشد</string>
     <string name="backup_unverified_body">%1$d پیامک و %2$d قانون نوشته شد، اما خواندن دوباره فایل مطابقت نداشت. به این فایل اعتماد نکنید. دوباره، ترجیحاً در محل دیگری، امتحان کنید.</string>
-    <string name="backup_mms_skipped">%d پیام MMS روی این گوشی در پشتیبان نیست (هنوز پشتیبانی نمی‌شود).</string>
+    <string name="backup_mms_skipped">%d پیام MMS روی این گوشی در پشتیبان نیست (پشتیبان فقط پیامک‌ها را دارد).</string>
     <string name="backup_failed">پشتیبان نوشته نشد. چیزی در گوشی تغییر نکرد.</string>
     <string name="backup_wrong_password">رمز اشتباه است یا فایل آسیب دیده است.</string>
     <string name="backup_not_a_backup">این فایل پشتیبان SMS Core نیست.</string>
@@ -406,7 +401,7 @@
     <string name="action_cancel_scheduled">لغو</string>
     <string name="action_send_now">همین حالا ارسال کن</string>
     <string name="schedule_write_first">اول متن پیام را بنویسید.</string>
-    <string name="schedule_no_pictures">پیام‌های دارای تصویر هنوز قابل زمان‌بندی نیستند.</string>
+    <string name="schedule_no_pictures">پیام‌های دارای تصویر قابل زمان‌بندی نیستند.</string>
     <string name="action_more_options">گزینه‌های بیشتر</string>
     <string name="action_attach_picture">تصویر</string>
     <string name="action_schedule">زمان‌بندی پیام</string>

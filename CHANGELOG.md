@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.3 (versionCode 18): test-phase leftovers removed, list closer to Samsung Messages
+
+### Removed
+- The "Lab build: use a spare phone or test SIM" dialog. "Set as default" now opens Android's own confirmation directly.
+- Outdated "not supported yet" wording:
+  - Backups now say plainly that they contain SMS, not MMS.
+  - Scheduling now says plainly that pictures can't be scheduled.
+  - The Diagnostics MMS line now reads "MMS waiting for recovery".
+- README status updated from "lab build" to stable, and the limitations list was rewritten.
+
+### Changed
+- **Denser conversation list.**
+  - Avatar 46 dp (was 50).
+  - Name 16 sp; preview 13.5 sp with tighter line spacing.
+  - Less row padding.
+- **New avatars.**
+  - Saved contacts and named numbers get soft pastel circles with a light gradient and white initials: two letters for Latin names (e.g. "ST"), the first letter for Persian names.
+  - Unknown numbers and sender IDs (e.g. bank names) get a light grey circle with a person; groups get a group icon.
+
 ## 1.2 (versionCode 17): one-line names, screenshots allowed
 
 ### Fixed

@@ -139,7 +139,7 @@ fun TrashScreen(nav: NavController) {
                     verticalAlignment = Alignment.Top,
                 ) {
                     Box {
-                        Avatar(t.name, null, size = 50.dp)
+                        Avatar(t.name, null, size = 46.dp)
                         if (isSel) Icon(
                             Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.align(Alignment.BottomEnd).size(20.dp).background(cardColor, CircleShape),

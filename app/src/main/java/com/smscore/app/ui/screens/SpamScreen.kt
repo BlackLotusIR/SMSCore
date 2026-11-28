@@ -139,7 +139,7 @@ fun SpamScreen(nav: NavController) {
                     verticalAlignment = Alignment.Top,
                 ) {
                     Box {
-                        Avatar(m.displayName, null, size = 50.dp)
+                        Avatar(m.displayName, null, size = 46.dp, named = false)
                         if (isSel) Icon(
                             Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.align(Alignment.BottomEnd).size(20.dp).background(cardColor, CircleShape),

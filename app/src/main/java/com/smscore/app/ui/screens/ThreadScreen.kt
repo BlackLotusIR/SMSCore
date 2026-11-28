@@ -177,7 +177,8 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
                 navigationIcon = { IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) } },
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(title, conversation?.recipients?.firstOrNull()?.photoUri.takeIf { single }, size = 36.dp)
+                        Avatar(title, conversation?.recipients?.firstOrNull()?.photoUri.takeIf { single }, size = 36.dp,
+                            named = conversation?.recipients?.firstOrNull()?.hasName == true, group = !single)
                         Column(Modifier.padding(start = 12.dp)) {
                             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                             val subtitle = conversation?.recipients?.singleOrNull()?.takeIf { it.hasName }?.number

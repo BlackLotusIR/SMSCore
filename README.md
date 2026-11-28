@@ -2,9 +2,9 @@
 
 A native Android SMS messenger (Kotlin, Jetpack Compose) that can replace Samsung Messages or any other default SMS app, with **Guard**, a local, explainable spam filter.
 
-> **Status: V0.9.2 release candidate (lab build).** Not for everyday use yet. Test on a spare phone or with non-essential SIMs only. See [Known limitations](#known-limitations).
+> **Status: V1.3, stable.** Tested by the owner on a Samsung Galaxy (Android 17) with two SIMs. See [Known limitations](#known-limitations) and `docs/SECURITY_REVIEW.md`.
 
-- Package: `com.smscore.app` · versionName `0.9.2` · versionCode `13`
+- Package: `com.smscore.app` · versionName `1.3` · versionCode `18`
 - Android 10+ (minSdk 29), compile/target SDK 35
 - No `INTERNET` permission, no ads, no telemetry, no cloud processing
 
@@ -55,7 +55,7 @@ Requirements: JDK 17, Android SDK Platform 35 (Android Studio installs it).
 ./gradlew :app:assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
 ```
 
-**CI:** `.github/workflows/build-apk.yml` runs the tests and builds `SMSCore_V<version>-debug.apk` with `SHA256SUMS.txt` on every push to `main`. Download it from the run's **Artifacts**.
+**CI:** `.github/workflows/build-apk.yml` runs the tests and builds `SMSCore_V<version>-release.apk` (minified, the one to install) and `SMSCore_V<version>-debug.apk` with `SHA256SUMS.txt` on every push to `main`. Download it from the run's **Artifacts**.
 
 **Signing:** to install each new build over the previous one (keeping rules and Spam), CI needs a stable test key in repository secrets: `SMSCORE_KEYSTORE_B64` (base64 of a .jks), `SMSCORE_KEYSTORE_PASSWORD`, `SMSCORE_KEY_ALIAS`, `SMSCORE_KEY_PASSWORD`. Without them, CI signs with a throwaway debug key and shows a warning. Keys are never committed.
 
@@ -72,16 +72,14 @@ Persian step-by-step instructions are in [`docs/TESTING_FA.md`](docs/TESTING_FA.
 
 ## Known limitations
 
-- **Scheduled send, app lock, statistics (V0.8):** schedule text messages from a conversation (+ > Schedule message); optional fingerprint/face/screen-lock app lock; on-device statistics. Scheduled messages more than 6 hours late (phone off or locked) are not sent automatically.
-- **Delete and Trash (V0.7):** deleting from Spam or conversations moves text messages to Trash, after you confirm. They stay there until you restore them or delete them permanently; nothing is removed automatically. MMS are not kept in Trash.
-- **MMS (V0.5, not yet device-tested):** receive, download, view and save pictures; send up to 3 pictures with text; optional group MMS. Video, audio, contact cards and slideshows are stored but only pictures and text are shown. Guard does not filter MMS yet. Identifying your own number in group MMS depends on the SIM reporting it; if it does not, you may appear as a participant in group threads.
-- **Direct Boot:** implemented (V0.3) but not yet verified on a device. On most devices Android holds incoming SMS until the first unlock and then delivers them; the Diagnostics counter `received_locked` shows whether this device delivered any while locked.
-- Apps installed from an APK file must be allowed once under App info > ⋮ > Allow restricted settings (Android 13+). The setup card explains this.
-- Encrypted backup and restore cover SMS, rules, Spam status, conversation flags and settings, but not MMS yet. No scheduled send, categories or app lock yet.
-- Sender and incoming SIM come from platform metadata. When the platform does not report the SIM it is shown as unknown, never guessed.
-- SIM-scoped rules use subscription IDs, which can change after a SIM swap.
-- The OTP heuristic is intentionally broad, so some ads that contain "code" plus a number stay in the inbox (fail-safe direction).
-- Not yet validated on a real device. See `docs/VALIDATION.md`.
+- **MMS:** receive, download, view and save pictures; send up to 3 pictures with text; optional group MMS. Not tested on a device yet, because MMS is not active on the owner's SIM. Video, audio, contact cards and slideshows are stored, but only pictures and text are shown. Guard does not filter MMS.
+- **Backups** cover SMS, rules, Spam status, conversation flags, categories, names for numbers and settings. They do not include MMS.
+- **Scheduled messages** that are more than 6 hours late (phone off or locked) are not sent automatically. Messages with pictures cannot be scheduled.
+- **Trash:** MMS are not kept in Trash.
+- **Direct Boot:** on most devices Android holds incoming SMS until the first unlock and then delivers them. The Diagnostics counter `received_locked` shows whether this device delivered any while locked.
+- **Installing from an APK file:** on Android 13+, the app must be allowed once under App info > ⋮ > Allow restricted settings. The setup card explains how.
+- **SIM:** the sender and incoming SIM come from platform metadata. When the platform does not report the SIM, it is shown as unknown, never guessed. SIM-scoped rules use subscription IDs, which can change after a SIM swap.
+- **One-time codes:** the OTP heuristic is deliberately broad, so some ads that contain "code" plus a number stay in the inbox. This errs on the safe side.
 
 ## Third-party software
 

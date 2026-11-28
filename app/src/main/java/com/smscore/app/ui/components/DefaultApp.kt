@@ -58,14 +58,13 @@ class RoleState { var version by mutableIntStateOf(0) }
 
 /**
  * Shows default-app status and the steps to become the default SMS app.
- * Never changes the default silently: the system role dialog asks the user,
- * after SMS Core's own lab-build warning (kept from V0.1).
+ * Never changes the default silently: the system role dialog always asks the user.
+ * (V1.3: the lab-build warning from the test phase was removed.)
  */
 @Composable
 fun DefaultAppCard(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val state = remember { RoleState() }
-    var warn by remember { mutableStateOf(false) }
     var restrictedHelp by remember { mutableStateOf(false) }
     val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         state.version++
@@ -90,7 +89,10 @@ fun DefaultAppCard(modifier: Modifier = Modifier) {
     if (!isDefault) {
         InfoCard(stringResource(R.string.default_title), stringResource(R.string.default_body), modifier, warning = true) {
             Row(Modifier.padding(top = 12.dp)) {
-                Button(onClick = { warn = true }) { Text(stringResource(R.string.default_set)) }
+                Button(onClick = {
+                    val rm = ctx.getSystemService(RoleManager::class.java)
+                    if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_SMS)) roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_SMS))
+                }) { Text(stringResource(R.string.default_set)) }
             }
             TextButton(onClick = { restrictedHelp = true }) { Text(stringResource(R.string.restricted_link)) }
         }
@@ -115,23 +117,6 @@ fun DefaultAppCard(modifier: Modifier = Modifier) {
                 }) { Text(stringResource(R.string.restricted_open)) }
             },
             dismissButton = { TextButton(onClick = { restrictedHelp = false }) { Text(stringResource(R.string.action_close)) } },
-        )
-    }
-
-    if (warn) {
-        AlertDialog(
-            onDismissRequest = { warn = false },
-            title = { Text(stringResource(R.string.lab_warning_title)) },
-            text = { Text(stringResource(R.string.lab_warning_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    warn = false
-                    app.prefs.update { it.copy(labWarningAccepted = true) }
-                    val rm = ctx.getSystemService(RoleManager::class.java)
-                    if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_SMS)) roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_SMS))
-                }) { Text(stringResource(R.string.action_continue)) }
-            },
-            dismissButton = { TextButton(onClick = { warn = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
