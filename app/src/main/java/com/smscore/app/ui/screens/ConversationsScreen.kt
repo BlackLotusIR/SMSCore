@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -206,14 +207,22 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
         ) {
             if (!archived) {
                 item { DefaultAppCard() }
-                if (pinned.isNotEmpty()) item(key = "pinned") {
-                    PinnedCard(
-                        pinned, selected,
-                        onClick = { c -> if (selecting) selected = selected.toggle(c.threadId) else nav.navigate(Routes.thread(c.threadId)) },
-                        onLongClick = { c -> selected = selected.toggle(c.threadId) },
+            }
+            // V1.2: pinned conversations as full rows (name, time, preview, pin) in their own card, like Samsung Messages.
+            itemsIndexed(pinned, key = { _, c -> "p" + c.threadId }) { i, c ->
+                CardItem(i, pinned.size) {
+                    ConversationRow(
+                        c, selected = c.threadId in selected,
+                        time = shortTime(ctx, c.date),
+                        onClick = {
+                            if (selecting) selected = selected.toggle(c.threadId)
+                            else nav.navigate(Routes.thread(c.threadId))
+                        },
+                        onLongClick = { selected = selected.toggle(c.threadId) },
                     )
                 }
             }
+            if (pinned.isNotEmpty() && shown.isNotEmpty()) item(key = "pinned_gap") { Spacer(Modifier.height(12.dp)) }
             if (all != null && shown.isEmpty() && pinned.isEmpty()) item {
                 Text(
                     stringResource(if (archived) R.string.empty_archived else R.string.empty_conversations),
@@ -304,50 +313,6 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
 }
 
 private fun Set<Long>.toggle(id: Long) = if (id in this) this - id else this + id
-
-/** V1.1: pinned conversations as large avatars in one card, like the phone's own Messages app. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun PinnedCard(pinned: List<Conversation>, selected: Set<Long>, onClick: (Conversation) -> Unit, onLongClick: (Conversation) -> Unit) {
-    com.smscore.app.ui.components.CardGroup {
-        Text(
-            stringResource(R.string.pinned_title), style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp),
-        )
-        androidx.compose.foundation.lazy.LazyRow(
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            items(pinned.size, key = { pinned[it].threadId }) { i ->
-                val c = pinned[i]
-                Column(
-                    Modifier
-                        .width(84.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                        .background(if (c.threadId in selected) MaterialTheme.colorScheme.surfaceVariant else androidx.compose.ui.graphics.Color.Transparent)
-                        .combinedClickable(onClick = { onClick(c) }, onLongClick = { onLongClick(c) })
-                        .padding(vertical = 6.dp, horizontal = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box {
-                        Avatar(c.title, c.recipients.firstOrNull()?.photoUri.takeIf { !c.isGroup }, size = 56.dp)
-                        if (c.unreadCount > 0) CountBadge(c.unreadCount, Modifier.align(Alignment.TopEnd))
-                        if (c.threadId in selected) Icon(
-                            Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.align(Alignment.BottomEnd).size(20.dp).background(cardColor, shape = androidx.compose.foundation.shape.CircleShape),
-                        )
-                    }
-                    Text(
-                        c.title, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (c.unreadCount > 0) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
-            }
-        }
-    }
-}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

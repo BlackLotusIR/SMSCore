@@ -6,6 +6,7 @@
 - **Names no longer wrap in the conversation list.** In V1.1 an empty spacer took half the row, so even short names went to two lines. The name now uses all the width except the time, on one line like Samsung Messages. Only a name too long for the whole row ends with "…".
 
 ### Changed
+- **Pinned card shows full rows.** Each pinned conversation shows its name, time, a two-line preview and the pin icon, the same as the main list. Before, the card showed only large avatars with names.
 - **Screenshot protection removed** at the owner's request. Screenshots and screen recording work everywhere in SMS Core.
   - With App lock on, the Recents preview stays blank on Android 13 and later.
 
