@@ -112,6 +112,17 @@ fun PillChip(text: String, selected: Boolean, onLongClick: (() -> Unit)? = null,
     }
 }
 
+/** Round chip with an icon (e.g. "+" to add a category). */
+@Composable
+fun PillIconChip(icon: ImageVector, description: String, onClick: () -> Unit) {
+    Box(
+        Modifier.clip(CircleShape).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, description, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 /** Shape for item [index] of [count] items forming one rounded card. */
 fun cardShape(index: Int, count: Int, radius: Int = 26): Shape = when {
     count <= 1 -> RoundedCornerShape(radius.dp)

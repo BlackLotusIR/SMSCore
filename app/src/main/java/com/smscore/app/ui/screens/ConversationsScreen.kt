@@ -1,5 +1,6 @@
 package com.smscore.app.ui.screens
 
+import com.smscore.app.ui.components.forContent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.outlined.Message
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -66,6 +68,7 @@ import com.smscore.app.ui.components.MoveToCategoryDialog
 import com.smscore.app.ui.components.CountBadge
 import com.smscore.app.ui.components.LargeTitleList
 import com.smscore.app.ui.components.PillChip
+import com.smscore.app.ui.components.PillIconChip
 import com.smscore.app.ui.components.PillNavClearance
 import com.smscore.app.ui.components.RoundFab
 import com.smscore.app.ui.components.cardColor
@@ -129,11 +132,11 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
                     categories.forEach { c ->
                         PillChip(c.name, filter == c.id, onLongClick = { managing = c }) { filter = c.id }
                     }
-                    PillChip("+", false) { newCategoryFor = emptySet() }
+                    PillIconChip(Icons.Default.Add, stringResource(R.string.category_new)) { newCategoryFor = emptySet() }
                 }
             },
             actions = {
-                IconButton({ nav.navigate(Routes.SEARCH) }) { Icon(Icons.Default.Search, stringResource(R.string.action_search)) }
+                IconButton({ nav.navigate(Routes.SEARCH) }) { Icon(Icons.Default.Search, stringResource(R.string.action_search), Modifier.size(28.dp)) }
                 if (!archived) Box {
                     IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, null) }
                     DropdownMenu(menu, { menu = false }) {
@@ -338,7 +341,7 @@ private fun ConversationRow(c: Conversation, selected: Boolean, time: String, on
                 val draft = if (c.hasDraft) stringResource(R.string.label_draft) + " " else ""
                 Text(
                     draft + c.snippet, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.forContent(c.snippet),
                     color = if (unread) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )

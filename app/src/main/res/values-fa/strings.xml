@@ -508,4 +508,8 @@
         <item quantity="one">%d پیام برای همیشه حذف شود؟</item>
         <item quantity="other">%d پیام برای همیشه حذف شود؟</item>
     </plurals>
+    <plurals name="trash_group_count">
+        <item quantity="one">%d پیام از یک گفتگو</item>
+        <item quantity="other">%d پیام از یک گفتگو</item>
+    </plurals>
 </resources>

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.1 (versionCode 12), release candidate: text direction, Trash grouping
+
+### Fixed (from V0.9 test)
+- **Text direction for every language.** Message text now takes its direction from its own content, not from the app language. Persian, Arabic, Hebrew, Urdu and other right-to-left scripts read and align right-to-left even in an English UI, and English stays left-to-right in a Persian UI. This applies to:
+  - message bubbles
+  - conversation previews
+  - search results
+  - Spam, Trash and scheduled messages
+  - the message box while you type
+- **Trash groups a deleted conversation.** When a conversation is deleted, its messages show in Trash as one item ("3 messages from one conversation"), and one Restore brings them all back. Single deleted messages still show on their own. Items deleted before this version stay separate. Database schema 5.
+- **Bigger icons:** the add-category + is now a larger icon, and the search icon on Messages is one size larger.
+
+### Docs
+- `docs/SECURITY_REVIEW_PLAN.md`: the security review that runs before V1.0.
+
 ## 0.9 (versionCode 11), release candidate: stability and compatibility
 
 ### New

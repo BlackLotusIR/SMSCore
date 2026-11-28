@@ -2,9 +2,9 @@
 
 A native Android SMS messenger (Kotlin, Jetpack Compose) that can replace Samsung Messages or any other default SMS app, with **Guard**, a local, explainable spam filter.
 
-> **Status: V0.9 release candidate (lab build).** Not for everyday use yet. Test on a spare phone or with non-essential SIMs only. See [Known limitations](#known-limitations).
+> **Status: V0.9.1 release candidate (lab build).** Not for everyday use yet. Test on a spare phone or with non-essential SIMs only. See [Known limitations](#known-limitations).
 
-- Package: `com.smscore.app` · versionName `0.9` · versionCode `11`
+- Package: `com.smscore.app` · versionName `0.9.1` · versionCode `12`
 - Android 10+ (minSdk 29), compile/target SDK 35
 - No `INTERNET` permission, no ads, no telemetry, no cloud processing
 

@@ -84,6 +84,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
         createTrash(db)
         createScheduled(db)
         addCategories(db)
+        addTrashBatch(db)
         db.execSQL(
             """CREATE TABLE audit (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -99,6 +100,17 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
         if (oldVersion < 2) createTrash(db)
         if (oldVersion < 3) createScheduled(db)
         if (oldVersion < 4) addCategories(db)
+        if (oldVersion < 5) addTrashBatch(db)
+    }
+
+    /** V0.9.1: messages deleted together from one conversation share a batch, shown as one item. */
+    private fun addTrashBatch(db: SQLiteDatabase) {
+        val has = db.rawQuery("PRAGMA table_info(trash)", null).use { c ->
+            var found = false
+            while (c.moveToNext()) if (c.getString(c.getColumnIndexOrThrow("name")) == "batch") found = true
+            found
+        }
+        if (!has) db.execSQL("ALTER TABLE trash ADD COLUMN batch TEXT")
     }
 
     /** V0.8.1: user-made categories; a conversation belongs to at most one. */
@@ -236,7 +248,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
     data class TrashRow(
         val id: Long = 0, val origin: String, val address: String, val body: String, val type: Int,
         val date: Long, val dateSent: Long, val read: Boolean, val seen: Boolean, val status: Int,
-        val subId: Int, val reason: String?, val deletedAt: Long,
+        val subId: Int, val reason: String?, val deletedAt: Long, val batch: String? = null,
     )
 
     fun addTrash(r: TrashRow): Long = writableDatabase.insertOrThrow("trash", null, ContentValues().apply {
@@ -244,6 +256,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
         put("date", r.date); put("date_sent", r.dateSent); put("read", if (r.read) 1 else 0); put("seen", if (r.seen) 1 else 0)
         put("status", r.status); put("sub_id", r.subId); if (r.reason != null) put("reason", r.reason) else putNull("reason")
         put("deleted_at", r.deletedAt)
+        if (r.batch != null) put("batch", r.batch) else putNull("batch")
     }).also { changed() }
 
     fun trash(): List<TrashRow> = readableDatabase.query("trash", null, null, null, null, null, "deleted_at DESC, id DESC").use { c ->
@@ -255,6 +268,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
             dateSent = c.getLong(i("date_sent")), read = c.getInt(i("read")) != 0, seen = c.getInt(i("seen")) != 0,
             status = c.getInt(i("status")), subId = c.getInt(i("sub_id")),
             reason = if (c.isNull(i("reason"))) null else c.getString(i("reason")), deletedAt = c.getLong(i("deleted_at")),
+            batch = c.getColumnIndex("batch").takeIf { it >= 0 && !c.isNull(it) }?.let { c.getString(it) },
         )
         out
     }
@@ -518,6 +532,6 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
     }
 
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
     }
 }

@@ -192,3 +192,25 @@ fun SimBadge(sim: com.smscore.app.data.SimCard, height: Dp = 14.dp, modifier: Mo
         )
     }
 }
+
+
+/**
+ * Paragraph direction from the text itself (first strong character), independent of the
+ * app language: Persian, Arabic, Hebrew, Urdu etc. read right-to-left even in an English UI,
+ * and English reads left-to-right in a Persian UI. Unicode bidi rules handle mixed text.
+ */
+fun isRtlText(text: CharSequence): Boolean {
+    for (ch in text) when (Character.getDirectionality(ch)) {
+        Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> return true
+        Character.DIRECTIONALITY_LEFT_TO_RIGHT -> return false
+    }
+    return false
+}
+
+/** This style, laid out in the direction of [text] and aligned to its start. */
+fun androidx.compose.ui.text.TextStyle.forContent(text: CharSequence): androidx.compose.ui.text.TextStyle = merge(
+    androidx.compose.ui.text.TextStyle(
+        textDirection = if (isRtlText(text)) androidx.compose.ui.text.style.TextDirection.Rtl else androidx.compose.ui.text.style.TextDirection.Ltr,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+    )
+)

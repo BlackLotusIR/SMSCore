@@ -1,5 +1,6 @@
 package com.smscore.app.ui.screens
 
+import com.smscore.app.ui.components.forContent
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -151,7 +152,7 @@ fun SpamScreen(nav: NavController) {
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             Text(shortTime(ctx, m.date), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text(m.body, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
+                        Text(m.body, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.forContent(m.body),
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(m.reason, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.padding(top = 4.dp))

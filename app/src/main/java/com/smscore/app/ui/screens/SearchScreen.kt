@@ -1,5 +1,6 @@
 package com.smscore.app.ui.screens
 
+import com.smscore.app.ui.components.forContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,14 +87,14 @@ fun SearchScreen(nav: NavController) {
             items(threads, key = { "t" + it.threadId }) { c ->
                 Column(Modifier.fillMaxWidth().clickable { nav.navigate(Routes.thread(c.threadId)) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
                     Text(c.title, style = MaterialTheme.typography.titleSmall)
-                    Text(c.snippet, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                    Text(c.snippet, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall.forContent(c.snippet))
                 }
             }
             if (results.isNotEmpty()) item { SectionHeader(stringResource(R.string.search_messages)) }
             items(results, key = { "m" + it.message.key }) { r ->
                 Column(Modifier.fillMaxWidth().clickable { nav.navigate(Routes.thread(r.message.threadId)) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
                     Text(r.conversationTitle + " · " + shortTime(ctx, r.message.date), style = MaterialTheme.typography.titleSmall)
-                    Text(r.message.body, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                    Text(r.message.body, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.forContent(r.message.body))
                 }
             }
             if (query.trim().length >= 2 && threads.isEmpty() && results.isEmpty()) item {

@@ -1,5 +1,6 @@
 package com.smscore.app.ui.screens
 
+import com.smscore.app.ui.components.forContent
 import com.smscore.app.ui.components.ScheduledCard
 import com.smscore.app.ui.components.ScheduleDialog
 import androidx.compose.material.icons.outlined.Schedule
@@ -432,7 +433,7 @@ private fun Bubble(
             Column(Modifier.padding(horizontal = 14.dp, vertical = 9.dp)) {
                 m.mmsPending?.let { MmsPendingContent(it, onDownload) }
                 m.parts.filter { it.contentType.startsWith("image/") }.forEach { p -> MmsImage(p.uri) { onOpenImage(p.uri) } }
-                if (m.body.isNotEmpty()) Text(m.body, style = MaterialTheme.typography.bodyLarge)
+                if (m.body.isNotEmpty()) Text(m.body, style = MaterialTheme.typography.bodyLarge.forContent(m.body))
                 else if (m.isMms && m.mmsPending == null && m.parts.none { it.contentType.startsWith("image/") }) Text(stringResource(R.string.label_attachment), style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -524,7 +525,7 @@ internal fun Composer(
                         value = text, onValueChange = onText,
                         placeholder = { Text(stringResource(R.string.compose_hint), color = MaterialTheme.colorScheme.onSurfaceVariant) },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp, max = 180.dp),
-                        textStyle = MaterialTheme.typography.bodyLarge,
+                        textStyle = MaterialTheme.typography.bodyLarge.forContent(text),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
                             disabledContainerColor = Color.Transparent,
@@ -583,7 +584,7 @@ private fun MessageActionsDialog(
         onDismissRequest = onDismiss,
         text = {
             Column {
-                Text(m.body, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
+                Text(m.body, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.forContent(m.body),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                 TextButton(onCopy) { Text(stringResource(R.string.action_copy)) }
                 TextButton(onForward) { Text(stringResource(R.string.action_forward)) }

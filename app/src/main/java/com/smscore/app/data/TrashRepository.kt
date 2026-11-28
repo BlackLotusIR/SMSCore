@@ -74,8 +74,10 @@ class TrashRepository(
     fun moveThread(threadId: Long): Int {
         val hidden = db.quarantinedIds()
         // Messages that were in Spam keep that origin, so Restore puts them back into Spam.
+        val batch = "t$threadId-${System.currentTimeMillis()}"
         val rows = rawRows("${Telephony.Sms.THREAD_ID} = ?", arrayOf(threadId.toString()), ORIGIN_CONVERSATION, emptyMap())
             .map { if (it.id in hidden) it.copy(row = it.row.copy(origin = ORIGIN_SPAM)) else it }
+            .map { it.copy(row = it.row.copy(batch = batch)) }
         val n = move(rows)
         val hiddenHere = rows.map { it.id }.filter { it in hidden }
         val still = sms.smsByIds(hiddenHere).keys

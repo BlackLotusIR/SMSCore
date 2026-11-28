@@ -1,5 +1,6 @@
 package com.smscore.app.ui.screens
 
+import com.smscore.app.ui.components.forContent
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -59,23 +60,30 @@ import com.smscore.app.ui.components.live
 import com.smscore.app.ui.components.shortTime
 import kotlinx.coroutines.launch
 
-private data class TrashView(val row: TrashRow, val name: String)
+/** One Trash item: a single message, or all messages deleted together from one conversation. */
+private data class TrashView(val key: String, val rows: List<TrashRow>, val name: String) {
+    val row: TrashRow get() = rows.maxBy { it.date }
+}
 
 /** Deleted SMS. Only the user's confirmed Restore, Delete permanently or Empty Trash take them out. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TrashScreen(nav: NavController) {
     val ctx = LocalContext.current
-    val items by live<List<TrashView>?>(null) { app.trash.items().map { TrashView(it, app.contacts.lookup(it.address).displayName) } }
+    val items by live<List<TrashView>?>(null) {
+        app.trash.items().groupBy { it.batch ?: "r${it.id}" }.map { (key, rows) ->
+            TrashView(key, rows, rows.map { it.address }.distinct().joinToString(", ") { app.contacts.lookup(it).displayName })
+        }
+    }
     val list = items.orEmpty()
-    var selected by remember { mutableStateOf(setOf<Long>()) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
     var actionAsk by remember { mutableStateOf<TrashView?>(null) }
     var restoreAsk by remember { mutableStateOf<List<TrashRow>?>(null) }
     var purgeAsk by remember { mutableStateOf<List<TrashRow>?>(null) }
     var menu by remember { mutableStateOf(false) }
     val selecting = selected.isNotEmpty()
-    fun toggle(id: Long) { selected = if (id in selected) selected - id else selected + id }
-    fun chosen() = list.filter { it.row.id in selected }.map { it.row }
+    fun toggle(id: String) { selected = if (id in selected) selected - id else selected + id }
+    fun chosen() = list.filter { it.key in selected }.flatMap { it.rows }
     fun toast(text: String) = android.os.Handler(android.os.Looper.getMainLooper()).post { Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show() }
 
     LargeTitleList(
@@ -90,7 +98,7 @@ fun TrashScreen(nav: NavController) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_empty_trash), color = MaterialTheme.colorScheme.error) },
                         leadingIcon = { Icon(Icons.Outlined.DeleteForever, null, tint = MaterialTheme.colorScheme.error) },
-                        onClick = { menu = false; purgeAsk = list.map { it.row } },
+                        onClick = { menu = false; purgeAsk = list.flatMap { it.rows } },
                     )
                 }
             }
@@ -98,7 +106,7 @@ fun TrashScreen(nav: NavController) {
         header = if (!selecting) null else ({
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ selected = emptySet() }) { Icon(Icons.Default.Close, stringResource(R.string.action_cancel)) }
-                TextButton({ selected = if (selected.size == list.size) emptySet() else list.map { it.row.id }.toSet() }) {
+                TextButton({ selected = if (selected.size == list.size) emptySet() else list.map { it.key }.toSet() }) {
                     Text(stringResource(R.string.action_select_all))
                 }
                 Spacer(Modifier.weight(1f))
@@ -117,15 +125,15 @@ fun TrashScreen(nav: NavController) {
             Text(stringResource(R.string.trash_empty), Modifier.fillMaxWidth().padding(32.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
-        itemsIndexed(list, key = { _, t -> t.row.id }) { i, t ->
-            val isSel = t.row.id in selected
+        itemsIndexed(list, key = { _, t -> t.key }) { i, t ->
+            val isSel = t.key in selected
             CardItem(i, list.size) {
                 Row(
                     Modifier.fillMaxWidth()
                         .background(if (isSel) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
                         .combinedClickable(
-                            onClick = { if (selecting) toggle(t.row.id) else actionAsk = t },
-                            onLongClick = { toggle(t.row.id) },
+                            onClick = { if (selecting) toggle(t.key) else actionAsk = t },
+                            onLongClick = { toggle(t.key) },
                         )
                         .padding(horizontal = 18.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.Top,
@@ -144,7 +152,9 @@ fun TrashScreen(nav: NavController) {
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             Text(shortTime(ctx, t.row.date), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text(t.row.body, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
+                        if (t.rows.size > 1) Text(pluralStringResource(R.plurals.trash_group_count, t.rows.size, t.rows.size),
+                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(t.row.body, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.forContent(t.row.body),
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
                             stringResource(if (t.row.origin == TrashRepository.ORIGIN_SPAM) R.string.trash_from_spam else R.string.trash_from_conversation) +
@@ -162,11 +172,17 @@ fun TrashScreen(nav: NavController) {
         AlertDialog(
             onDismissRequest = { actionAsk = null },
             title = { Text(t.name) },
-            text = { Text(t.row.body, maxLines = 8, overflow = TextOverflow.Ellipsis) },
+            text = {
+                Column {
+                    if (t.rows.size > 1) Text(pluralStringResource(R.plurals.trash_group_count, t.rows.size, t.rows.size),
+                        style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 6.dp))
+                    Text(t.row.body, maxLines = 8, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.forContent(t.row.body))
+                }
+            },
             confirmButton = {
                 Column(horizontalAlignment = Alignment.End) {
-                    TextButton({ actionAsk = null; restoreAsk = listOf(t.row) }) { Text(stringResource(R.string.action_restore)) }
-                    TextButton({ actionAsk = null; purgeAsk = listOf(t.row) }) {
+                    TextButton({ actionAsk = null; restoreAsk = t.rows }) { Text(stringResource(R.string.action_restore)) }
+                    TextButton({ actionAsk = null; purgeAsk = t.rows }) {
                         Text(stringResource(R.string.action_delete_forever), color = MaterialTheme.colorScheme.error)
                     }
                     TextButton({ actionAsk = null }) { Text(stringResource(R.string.action_cancel)) }

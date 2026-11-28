@@ -509,4 +509,8 @@ Rules added: %4$d</string>
         <item quantity="one">Permanently delete %d message?</item>
         <item quantity="other">Permanently delete %d messages?</item>
     </plurals>
+    <plurals name="trash_group_count">
+        <item quantity="one">%d message from one conversation</item>
+        <item quantity="other">%d messages from one conversation</item>
+    </plurals>
 </resources>
