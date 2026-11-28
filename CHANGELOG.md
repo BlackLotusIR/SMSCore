@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0 (versionCode 15), first stable release
+
+- Same features and code as 0.9.3, which the owner tested on the release APK ("all is ok").
+- The **release APK** (`SMSCore_V1.0-release.apk`: minified, not debuggable, signed with the stable key) is the build to install. The debug APK is still built for troubleshooting.
+- Every build checks that the INTERNET, network-state and storage permissions are absent.
+- Security review: `docs/SECURITY_REVIEW.md`.
+
 ## 0.9.3 (versionCode 14), release candidate: security review fixes
 
 The full report is in `docs/SECURITY_REVIEW.md`.

@@ -1,4 +1,4 @@
-name: Build test APK
+name: Build APK
 
 on:
   push:
@@ -71,7 +71,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SMSCore-test-apk
+          name: SMSCore-apk
           path: out/
           if-no-files-found: error
 
