@@ -440,6 +440,13 @@
     <string name="diag_selftest_desc">بررسی فقط‌خواندنی حافظه، مجوزها، محافظ، رمزگذاری پشتیبان و هشدارها. چیزی تغییر نمی‌کند و ارسال نمی‌شود.</string>
     <string name="diag_selftest_run">اجرای خودآزمایی</string>
     <string name="diag_selftest_running">در حال اجرا…</string>
+    <string name="link_title">این پیوند باز شود؟</string>
+    <string name="phone_title">شماره تلفن</string>
+    <string name="link_warning">نشانی را با دقت بررسی کنید. فقط پیوند فرستنده‌های مطمئن را باز کنید؛ SMS Core هرگز خودش پیوندی را باز نمی‌کند.</string>
+    <string name="link_open">باز کردن در مرورگر</string>
+    <string name="link_no_app">برنامه‌ای برای باز کردن این پیوند نیست.</string>
+    <string name="phone_message">ارسال پیام</string>
+    <string name="copied">کپی شد</string>
     <plurals name="confirm_send_group">
         <item quantity="one">این یک پیامک جداگانه برای %d گیرنده می‌فرستد.</item>
         <item quantity="other">این برای هر یک از %d گیرنده یک پیامک جداگانه می‌فرستد. پاسخ‌ها در گفتگوهای جداگانه می‌آیند. این MMS گروهی نیست.</item>

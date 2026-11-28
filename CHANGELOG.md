@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.2 (versionCode 13), release candidate: tappable links and phone numbers
+
+### New
+- **Links and phone numbers are tappable in normal conversations.** They are underlined.
+  - Tapping a link shows the full address with a warning. You choose Open in browser, Copy or Cancel.
+  - Tapping a phone number offers Call, Send message, Copy or Cancel. Call opens the dialer and does not place the call.
+  - SMS Core never opens anything by itself.
+- **Never tappable:** messages in Spam, hidden messages shown in a conversation, and Trash all stay plain text.
+- Detection handles:
+  - links with http/https, www., or a bare domain such as `shop.ir/x`
+  - Iranian and international numbers, including Persian digits and spaces
+- These are ignored: one-time codes (fewer than 7 digits), card numbers (more than 15 digits), dates and email addresses.
+- New pure-Kotlin `TextLinks` in the guard module, with 12 unit tests.
+
 ## 0.9.1 (versionCode 12), release candidate: text direction, Trash grouping
 
 ### Fixed (from V0.9 test)

@@ -125,6 +125,7 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
     var attachments by remember(threadId) { mutableStateOf(listOf<Uri>()) }
     var viewing by remember { mutableStateOf<Uri?>(null) }
     var scheduling by remember { mutableStateOf(false) }
+    var linkAsk by remember { mutableStateOf<com.smscore.guard.TextLinks.Span?>(null) }
     val scheduled by live(emptyList<com.smscore.app.data.AppDatabase.Scheduled>(), threadId) { app.scheduler.forThread(threadId) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) attachments = (attachments + uri).takeLast(MAX_ATTACHMENTS)
@@ -257,6 +258,7 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
                         }
                     },
                     onOpenImage = { viewing = it },
+                    onLink = if (m.quarantined) null else ({ linkAsk = it }),
                 )
             }
             if (hiddenCount > 0) item {
@@ -349,6 +351,42 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
         Toast.makeText(ctx, ctx.getString(R.string.scheduled_for, fullTime(ctx, due)), Toast.LENGTH_LONG).show()
     }
 
+    linkAsk?.let { sp ->
+        val isUrl = sp.kind == com.smscore.guard.TextLinks.Kind.URL
+        fun copy() {
+            ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(if (isUrl) "link" else "number", sp.target))
+        }
+        AlertDialog(
+            onDismissRequest = { linkAsk = null },
+            title = { Text(stringResource(if (isUrl) R.string.link_title else R.string.phone_title)) },
+            text = {
+                Column {
+                    Text(sp.target, style = MaterialTheme.typography.bodyLarge.forContent(sp.target), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    if (isUrl) Text(stringResource(R.string.link_warning), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                }
+            },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    if (isUrl) TextButton({
+                        linkAsk = null
+                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(sp.target)).addCategory(Intent.CATEGORY_BROWSABLE)) }
+                            .onFailure { Toast.makeText(ctx, R.string.link_no_app, Toast.LENGTH_LONG).show() }
+                    }) { Text(stringResource(R.string.link_open)) }
+                    else {
+                        TextButton({
+                            linkAsk = null
+                            runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", sp.target, null))) }
+                        }) { Text(stringResource(R.string.action_call)) }
+                        TextButton({ linkAsk = null; nav.navigate(Routes.compose(listOf(sp.target))) }) { Text(stringResource(R.string.phone_message)) }
+                    }
+                    TextButton({ copy(); linkAsk = null; Toast.makeText(ctx, R.string.copied, Toast.LENGTH_SHORT).show() }) { Text(stringResource(R.string.action_copy)) }
+                    TextButton({ linkAsk = null }) { Text(stringResource(R.string.action_cancel)) }
+                }
+            },
+        )
+    }
+
     confirmDeleteMsg?.let { m ->
         AlertDialog(
             onDismissRequest = { confirmDeleteMsg = null },
@@ -410,6 +448,7 @@ fun statusText(ctx: android.content.Context, m: Message): String = when (m.deliv
 private fun Bubble(
     m: Message, sim: SimCard?, onLongClick: () -> Unit, onRetry: () -> Unit, onRestore: () -> Unit,
     onDownload: () -> Unit = {}, onOpenImage: (Uri) -> Unit = {},
+    onLink: ((com.smscore.guard.TextLinks.Span) -> Unit)? = null,
 ) {
     val ctx = LocalContext.current
     val incoming = m.box.isIncoming
@@ -433,7 +472,23 @@ private fun Bubble(
             Column(Modifier.padding(horizontal = 14.dp, vertical = 9.dp)) {
                 m.mmsPending?.let { MmsPendingContent(it, onDownload) }
                 m.parts.filter { it.contentType.startsWith("image/") }.forEach { p -> MmsImage(p.uri) { onOpenImage(p.uri) } }
-                if (m.body.isNotEmpty()) Text(m.body, style = MaterialTheme.typography.bodyLarge.forContent(m.body))
+                if (m.body.isNotEmpty()) {
+                    // Links and phone numbers are tappable only outside Spam; a tap always asks first.
+                    val spans = remember(m.body, onLink != null) { if (onLink != null && !m.quarantined) com.smscore.guard.TextLinks.find(m.body) else emptyList() }
+                    if (spans.isEmpty()) Text(m.body, style = MaterialTheme.typography.bodyLarge.forContent(m.body))
+                    else {
+                        val linkStyle = androidx.compose.ui.text.TextLinkStyles(
+                            androidx.compose.ui.text.SpanStyle(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)
+                        )
+                        val annotated = androidx.compose.ui.text.buildAnnotatedString {
+                            append(m.body)
+                            spans.forEach { sp ->
+                                addLink(androidx.compose.ui.text.LinkAnnotation.Clickable(sp.kind.name, linkStyle) { onLink?.invoke(sp) }, sp.start, sp.end)
+                            }
+                        }
+                        Text(annotated, style = MaterialTheme.typography.bodyLarge.forContent(m.body))
+                    }
+                }
                 else if (m.isMms && m.mmsPending == null && m.parts.none { it.contentType.startsWith("image/") }) Text(stringResource(R.string.label_attachment), style = MaterialTheme.typography.bodyMedium)
             }
         }
