@@ -4,9 +4,9 @@ labels: [enhancement]
 body:
   - type: textarea
     id: problem
-    attributes: { label: What problem would this solve? }
+    attributes: { label: "What problem would this solve?" }
     validations: { required: true }
   - type: textarea
     id: idea
-    attributes: { label: Your idea, description: How should it work? Screenshots of other apps are welcome. }
+    attributes: { label: "Your idea", description: "How should it work? Screenshots of other apps are welcome." }
     validations: { required: true }

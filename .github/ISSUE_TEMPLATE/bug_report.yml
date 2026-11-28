@@ -15,7 +15,7 @@ body:
     validations: { required: true }
   - type: textarea
     id: what
-    attributes: { label: What happened, description: Steps to reproduce, what you expected, and what happened instead }
+    attributes: { label: "What happened", description: "Steps to reproduce, what you expected, and what happened instead" }
     validations: { required: true }
   - type: textarea
     id: diag
