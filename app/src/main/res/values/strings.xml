@@ -216,7 +216,7 @@
     <string name="search_hint">Search messages and people</string>
     <string name="search_messages">Messages</string>
     <string name="search_none">No results.</string>
-    <string name="settings_about">SMS Core %1$s (build %2$d). Lab build: not for everyday use yet.</string>
+    <string name="settings_about">SMS Core %1$s (build %2$d). Saves every message first; nothing is deleted automatically; no internet access.</string>
     <string name="settings_advanced">Advanced</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_confirm_send">Confirm before sending</string>

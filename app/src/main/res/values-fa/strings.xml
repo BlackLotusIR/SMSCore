@@ -215,7 +215,7 @@
     <string name="search_hint">جستجوی پیام‌ها و افراد</string>
     <string name="search_messages">پیام‌ها</string>
     <string name="search_none">نتیجه‌ای یافت نشد.</string>
-    <string name="settings_about">SMS Core %1$s (ساخت %2$d). نسخه آزمایشی: هنوز برای استفاده روزمره نیست.</string>
+    <string name="settings_about">SMS Core %1$s (ساخت %2$d). هر پیام ابتدا ذخیره می‌شود؛ هیچ چیز خودکار حذف نمی‌شود؛ بدون دسترسی به اینترنت.</string>
     <string name="settings_advanced">پیشرفته</string>
     <string name="settings_appearance">ظاهر</string>
     <string name="settings_confirm_send">تأیید پیش از ارسال</string>

@@ -59,6 +59,7 @@ Nothing was found that exposes message content to other apps or the network.
 - **The SMS provider is shared with the system.** Any app the user grants READ_SMS can read messages; this is Android's design, not something SMS Core can change.
 - **Backup password strength** depends on the user; only a minimum length is enforced.
 
-## Still open before V1.0
+## Status at V1.0
 - On-device probing with `adb shell am start` / `am broadcast` against the exported components (should all be rejected or harmless).
-- First device test of the **release** APK (R8-minified). If anything breaks only there, the debug APK stays available.
+- ~~First device test of the release APK~~: done on V0.9.3 by the owner ("seems all is ok"); V1.0 ships it.
+- On-device `adb` probing was not done before V1.0. The code review covers these paths; it stays a follow-up.
