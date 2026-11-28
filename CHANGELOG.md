@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.3 (versionCode 14), release candidate: security review fixes
+
+The full report is in `docs/SECURITY_REVIEW.md`.
+
+### Security
+- **Backups and device transfer:** Android's Google backup and the phone-to-phone transfer tool can no longer copy SMS Core's private data (Trash, scheduled messages, settings). Use SMS Core's own encrypted backup to move data.
+- **Restoring a backup file:** a damaged or crafted file can no longer use up the phone's memory (size caps on the file and its contents).
+- **Importing rules:** files over 1 MB, more than 500 rules, or more than 50 conditions in one rule are refused.
+- **MMS download:** files over 16 MB are refused before reading.
+- **Other apps** can no longer make SMS Core open a specific conversation or the Spam folder; only SMS Core's own notifications can.
+- **Diagnostics:** two error paths now keep only the error type, never any error text.
+- **Release build:** CI now also builds a minified, non-debuggable release APK and fails the build if INTERNET or storage permissions ever appear.
+
+### Fixed
+- App lock: rotating the phone just after unlocking no longer asks to unlock again.
+
 ## 0.9.2 (versionCode 13), release candidate: tappable links and phone numbers
 
 ### New

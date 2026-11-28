@@ -128,6 +128,7 @@ class MmsManager(
             if (resultCode != Activity.RESULT_OK || file == null || !file.exists() || file.length() == 0L) {
                 error("download result $resultCode")
             }
+            if (file.length() > MAX_PDU_BYTES) error("download too large") // security review: bounded read
             val pdu = PduParser.parse(file.readBytes())
             if (pdu.messageType != MessageType.RETRIEVE_CONF) error("unexpected PDU ${pdu.messageType}")
             if (pdu.retrieveStatus != null && pdu.retrieveStatus != 0x80) error("retrieve status ${pdu.retrieveStatus}")
@@ -145,7 +146,9 @@ class MmsManager(
             if (threadId > 0) runCatching { notifications.showConversation(threadId) }
         } catch (e: Exception) {
             setState(id, DownloadState.FAILED)
-            health.error("mms_download_failed", e.message?.take(40) ?: e.javaClass.simpleName)
+            // Only our own fixed texts (error()/PduException) are kept; anything else is reduced to its class name.
+            val reason = if (e is IllegalStateException || e is com.smscore.mms.PduException) e.message?.take(40) else null
+            health.error("mms_download_failed", reason ?: e.javaClass.simpleName)
             runCatching { notifications.showMmsDownloadFailed() }
         } finally {
             file?.delete()
@@ -293,6 +296,8 @@ class MmsManager(
     }
 
     companion object {
+        /** Security review (V0.9.3): MMS are a few hundred KB; refuse anything absurd before reading it into memory. */
+        const val MAX_PDU_BYTES = 16L * 1024 * 1024
         const val DEFAULT_MAX_SIZE = 300 * 1024
         const val RUNNING_TIMEOUT_MS = 5 * 60_000L
     }

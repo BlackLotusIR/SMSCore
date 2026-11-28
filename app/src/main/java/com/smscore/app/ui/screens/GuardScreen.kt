@@ -94,7 +94,7 @@ fun GuardScreen(nav: NavController) {
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) app.appScope.launch {
             runCatching {
-                val text = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: error("empty")
+                val text = ctx.contentResolver.openInputStream(uri)?.use { RuleJson.readBounded(it) } ?: error("empty")
                 val imported = RuleJson.import(text)
                 var p = app.db.nextPriority()
                 imported.forEach { app.db.upsertRule(it.copy(priority = p++)) }

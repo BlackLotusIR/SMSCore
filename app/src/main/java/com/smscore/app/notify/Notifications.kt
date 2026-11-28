@@ -46,6 +46,7 @@ class Notifications(
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra(MainActivity.EXTRA_THREAD_ID, threadId)
             .putExtra(MainActivity.EXTRA_SCREEN, screen)
+            .putExtra(MainActivity.EXTRA_TOKEN, runCatching { MainActivity.launchToken(context) }.getOrNull()) // locked phone (Direct Boot): no token, opens plainly
         return PendingIntent.getActivity(
             context, (threadId.toInt() * 7) + (screen?.hashCode() ?: 0), i,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

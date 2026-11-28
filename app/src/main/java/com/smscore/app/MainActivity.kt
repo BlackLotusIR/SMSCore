@@ -29,7 +29,11 @@ class MainActivity : ComponentActivity() {
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         launch = parse(intent)
-        locked = SmsCoreApp.instance.prefs.current.appLock
+        // V0.9.3: a rotation or theme change keeps the unlocked state; a fresh start is locked.
+        // After process death the saved stop time still applies, so onStart re-locks if too long passed.
+        val appLock = SmsCoreApp.instance.prefs.current.appLock
+        locked = if (savedInstanceState != null) savedInstanceState.getBoolean(STATE_LOCKED, appLock) && appLock else appLock
+        stoppedAt = savedInstanceState?.getLong(STATE_STOPPED_AT, 0L) ?: 0L
         setContent {
             val settings by SmsCoreApp.instance.prefs.settings.collectAsStateWithLifecycle()
             SmsCoreTheme(settings.themeMode, settings.dynamicColor) {
@@ -46,6 +50,12 @@ class MainActivity : ComponentActivity() {
         if (p.appLock && stoppedAt > 0 &&
             android.os.SystemClock.elapsedRealtime() - stoppedAt > p.lockAfterSeconds * 1000L) locked = true
         if (locked) unlock()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_LOCKED, locked)
+        outState.putLong(STATE_STOPPED_AT, stoppedAt)
     }
 
     override fun onStop() {
@@ -100,8 +110,13 @@ class MainActivity : ComponentActivity() {
         if (i == null) return null
         return when (i.action) {
             Intent.ACTION_SENDTO, Intent.ACTION_SEND, Intent.ACTION_VIEW -> {
-                val threadId = i.getLongExtra(EXTRA_THREAD_ID, -1)
-                val screen = i.getStringExtra(EXTRA_SCREEN)
+                // Security review (V0.9.3): the activity is exported, so "open thread / open screen" extras
+                // are honoured only from our own notifications, which carry a per-install secret.
+                val ours = i.getStringExtra(EXTRA_TOKEN)?.let { t ->
+                    java.security.MessageDigest.isEqual(t.toByteArray(), runCatching { launchToken(this) }.getOrDefault("").toByteArray())
+                } == true
+                val threadId = if (ours) i.getLongExtra(EXTRA_THREAD_ID, -1) else -1
+                val screen = if (ours) i.getStringExtra(EXTRA_SCREEN) else null
                 val scheme = i.data?.scheme
                 when {
                     threadId > 0 -> LaunchRequest.OpenThread(threadId)
@@ -124,6 +139,20 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_THREAD_ID = "com.smscore.app.THREAD_ID"
         const val EXTRA_SCREEN = "com.smscore.app.SCREEN"
         const val SCREEN_SPAM = "spam"
+        const val EXTRA_TOKEN = "com.smscore.app.TOKEN"
+        private const val STATE_LOCKED = "locked"
+        private const val STATE_STOPPED_AT = "stopped_at"
+
+        /** Random per install, kept in private storage that is excluded from backup and transfer. */
+        @Synchronized
+        fun launchToken(ctx: android.content.Context): String {
+            val sp = ctx.getSharedPreferences("internal", android.content.Context.MODE_PRIVATE)
+            sp.getString("launch_token", null)?.let { return it }
+            val b = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+            val t = b.joinToString("") { "%02x".format(it) }
+            sp.edit().putString("launch_token", t).commit()
+            return t
+        }
         const val SCREEN_DIAGNOSTICS = "diagnostics"
     }
 }

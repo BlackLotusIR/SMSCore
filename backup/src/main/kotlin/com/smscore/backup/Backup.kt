@@ -97,6 +97,8 @@ object BackupCodec {
     private const val TAG_BITS = 128
     const val MIN_PASSWORD_LENGTH = 8
     private const val MAX_ITERATIONS = 5_000_000
+    internal const val MAX_FILE_BYTES = 128L * 1024 * 1024
+    internal var MAX_PAYLOAD_BYTES = 256L * 1024 * 1024 // var only so tests can lower it
 
     private const val SECTION_SMS = 1
     private const val SECTION_BLOB = 2
@@ -118,7 +120,22 @@ object BackupCodec {
         out.flush()
     }
 
-    fun decrypt(input: InputStream, password: CharArray): BackupContent = decrypt(input.readBytes(), password)
+    fun decrypt(input: InputStream, password: CharArray): BackupContent = decrypt(readBounded(input, MAX_FILE_BYTES), password)
+
+    /** Security review (V0.9.3): never read an unbounded file or payload into memory. */
+    internal fun readBounded(input: InputStream, max: Long): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            total += n
+            if (total > max) throw BackupException(BackupException.Reason.DAMAGED, "Too large")
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
+    }
 
     fun decrypt(file: ByteArray, password: CharArray): BackupContent {
         val headerLen = MAGIC.size + 1 + 1 + 4 + SALT_LEN + NONCE_LEN
@@ -252,7 +269,8 @@ object BackupCodec {
     }
 
     private fun gzip(b: ByteArray): ByteArray = ByteArrayOutputStream().also { o -> GZIPOutputStream(o).use { it.write(b) } }.toByteArray()
-    private fun gunzip(b: ByteArray): ByteArray = GZIPInputStream(ByteArrayInputStream(b)).use { it.readBytes() }
+    /** Bounded, so a crafted file cannot expand into gigabytes (decompression bomb). */
+    private fun gunzip(b: ByteArray): ByteArray = GZIPInputStream(ByteArrayInputStream(b)).use { readBounded(it, MAX_PAYLOAD_BYTES) }
 }
 
 /**

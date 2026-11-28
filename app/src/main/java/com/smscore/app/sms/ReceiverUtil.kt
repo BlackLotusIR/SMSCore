@@ -11,7 +11,7 @@ internal fun CoroutineScope.launchAndFinish(pending: BroadcastReceiver.PendingRe
         try {
             block()
         } catch (e: Exception) {
-            Log.e("Receiver", "receiver work failed", e)
+            Log.e("Receiver", "receiver work failed: ${e.javaClass.simpleName}") // no stack trace: messages could hold content
         } finally {
             pending.finish()
         }

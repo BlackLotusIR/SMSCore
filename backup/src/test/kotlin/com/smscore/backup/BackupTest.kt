@@ -27,6 +27,31 @@ class BackupTest {
         try { block(); fail("expected $reason") } catch (e: BackupException) { assertEquals(reason, e.reason) }
     }
 
+    @Test fun decompressionBombIsRejected() {
+        // A highly compressible payload that expands past the cap must fail cleanly, not exhaust memory.
+        val c = BackupContent(1, "0.9.3", listOf(msg(1, body = "a".repeat(2_000_000))))
+        val file = encrypt(c)
+        val old = BackupCodec.MAX_PAYLOAD_BYTES
+        BackupCodec.MAX_PAYLOAD_BYTES = 1_000_000
+        try {
+            expectFailure(BackupException.Reason.DAMAGED) { BackupCodec.decrypt(file, pw) }
+        } finally { BackupCodec.MAX_PAYLOAD_BYTES = old }
+        assertEquals(c.messages, BackupCodec.decrypt(file, pw).messages)
+    }
+
+    @Test fun oversizedInputStreamIsRejected() {
+        val huge = object : java.io.InputStream() {
+            var left = 3_000_000L
+            override fun read(): Int = if (left-- > 0) 0 else -1
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                if (left <= 0) return -1
+                val n = minOf(len.toLong(), left).toInt(); left -= n; return n
+            }
+        }
+        expectFailure(BackupException.Reason.DAMAGED) { BackupCodec.readBounded(huge, 1_000_000) }
+        assertEquals(5, BackupCodec.readBounded(java.io.ByteArrayInputStream(ByteArray(5)), 5).size)
+    }
+
     @Test fun roundTripKeepsEverything() {
         val c = content()
         assertEquals(c, BackupCodec.decrypt(encrypt(c), pw))

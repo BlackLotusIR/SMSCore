@@ -50,12 +50,32 @@ object RuleJson {
         }).toString(2)
 
     /** Parses an export file. Imported rules start disabled so nothing changes until the user reviews them. */
+    /** Security review (V0.9.3): an imported file is untrusted, so its size and shape are capped. */
+    const val MAX_FILE_BYTES = 1024 * 1024
+    const val MAX_RULES = 500
+    const val MAX_CONDITIONS = 50
+
+    fun readBounded(input: java.io.InputStream): String {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            out.write(buf, 0, n)
+            require(out.size() <= MAX_FILE_BYTES) { "Rules file too large" }
+        }
+        return out.toString("UTF-8")
+    }
+
     fun import(text: String): List<Rule> {
+        require(text.length <= MAX_FILE_BYTES) { "Rules file too large" }
         val root = JSONObject(text)
         require(root.optString("format") == FORMAT) { "Not an SMS Core rules file" }
         val a = root.getJSONArray("rules")
+        require(a.length() <= MAX_RULES) { "Too many rules" }
         return (0 until a.length()).map { i ->
             val o = a.getJSONObject(i)
+            require(o.getJSONArray("conditions").length() <= MAX_CONDITIONS) { "Too many conditions" }
             Rule(
                 name = o.optString("name"),
                 enabled = false,

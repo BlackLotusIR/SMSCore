@@ -38,18 +38,35 @@ jobs:
       - name: Unit tests (Guard engine, backup format, MMS PDU)
         run: ./gradlew --no-daemon :guard:test :backup:test :mms:test
 
-      - name: Build debug APK
+      - name: Build debug and release APKs
         env:
           SMSCORE_KEYSTORE_PASSWORD: ${{ secrets.SMSCORE_KEYSTORE_PASSWORD }}
           SMSCORE_KEY_ALIAS: ${{ secrets.SMSCORE_KEY_ALIAS }}
           SMSCORE_KEY_PASSWORD: ${{ secrets.SMSCORE_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:assembleDebug
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease
+
+      # Security review (V0.9.3): fail the build if a forbidden permission or a debuggable release slips in.
+      - name: Check APK permissions and flags
+        run: |
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          for apk in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/*.apk; do
+            echo "== $apk"
+            "$AAPT2" dump permissions "$apk" | tee perms.txt
+            if grep -qE "android.permission.(INTERNET|ACCESS_NETWORK_STATE|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)" perms.txt; then
+              echo "::error::Forbidden permission in $apk"; exit 1
+            fi
+          done
+          if "$AAPT2" dump badging $(ls app/build/outputs/apk/release/*.apk | head -1) | grep -q "application-debuggable"; then
+            echo "::error::Release APK is debuggable"; exit 1
+          fi
+          echo "OK: no INTERNET or storage permission; release APK is not debuggable."
 
       - name: Name APK and checksum
         run: |
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           mkdir -p out
           cp app/build/outputs/apk/debug/app-debug.apk "out/SMSCore_V${VERSION}-debug.apk"
+          cp $(ls app/build/outputs/apk/release/*.apk | head -1) "out/SMSCore_V${VERSION}-release.apk"
           cd out && sha256sum *.apk | tee SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4
