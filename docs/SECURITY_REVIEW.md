@@ -41,11 +41,11 @@ Nothing was found that exposes message content to other apps or the network.
 - Every `Log.*` call and every Diagnostics/Health field was read: they hold counters, states, error codes and class names only. No message text, numbers or contact names.
 - Crash records keep only the exception type and the first SMS Core frame (`Class.method:line`).
 - No INTERNET permission in the manifest; the new CI step checks the final merged APKs, libraries included.
-- `FLAG_SECURE` is set on the activity window, which also covers Compose dialogs and menus shown in it. Notifications use `VISIBILITY_PRIVATE` with a content-free public version on the lock screen.
+- V1.2: `FLAG_SECURE` was removed at the owner's request, so screenshots and screen recording are allowed. Notifications use `VISIBILITY_PRIVATE` with a content-free public version on the lock screen.
 
 ### 5. App lock
 - While locked, no app content is composed at all (only the lock screen).
-- The recents thumbnail is blank (`FLAG_SECURE`).
+- V1.2: with App lock on, the Recents thumbnail is blank on Android 13+ (`setRecentsScreenshotEnabled(false)`). On Android 10–12 it can show the last screen.
 - The timer uses `elapsedRealtime`, so changing the clock does not affect it.
 
 ### 6. Release integrity
@@ -54,6 +54,7 @@ Nothing was found that exposes message content to other apps or the network.
 - Dependencies are current stable AndroidX/Compose/Kotlin releases (Compose BOM 2024.12.01, Kotlin 2.1, coroutines 1.9.0); none adds network access.
 
 ## Accepted risks (known limitations)
+- **Screenshots are allowed (V1.2).** Message content can be captured by screenshots, screen recording and other apps with screen-capture permission the user grants.
 - **Inline reply from a notification works while the app is locked.** This is how Android notifications work. The reply shows only the last messages that are already visible in the notification. To hide previews completely, turn off notification content on the lock screen in Android settings.
 - **Notification previews** show message text when the phone is unlocked (private on the lock screen). Users who want no previews can turn them off in Android notification settings.
 - **The SMS provider is shared with the system.** Any app the user grants READ_SMS can read messages; this is Android's design, not something SMS Core can change.

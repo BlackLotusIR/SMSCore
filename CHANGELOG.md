@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2 (versionCode 17): one-line names, screenshots allowed
+
+### Fixed
+- **Names no longer wrap in the conversation list.** In V1.1 an empty spacer took half the row, so even short names went to two lines. The name now uses all the width except the time, on one line like Samsung Messages. Only a name too long for the whole row ends with "…".
+
+### Changed
+- **Screenshot protection removed** at the owner's request. Screenshots and screen recording work everywhere in SMS Core.
+  - With App lock on, the Recents preview stays blank on Android 13 and later.
+
 ## 1.1 (versionCode 16): names for numbers, full titles, pinned card
 
 ### New

@@ -371,17 +371,19 @@ private fun ConversationRow(c: Conversation, selected: Boolean, time: String, on
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    // V1.1: the full name or number, on two lines if needed, instead of cutting it off.
-                    c.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium.forContent(c.title),
-                    fontWeight = if (unread) FontWeight.Bold else FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (c.pinned) Icon(Icons.Filled.PushPin, stringResource(R.string.label_pinned), Modifier.padding(start = 4.dp).size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (c.muted) Icon(Icons.Outlined.NotificationsOff, stringResource(R.string.label_muted), Modifier.padding(start = 4.dp).size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.weight(1f))
-                Text(time, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // V1.2: the name gets all the width except the time (V1.1 shared it half-and-half with an
+                // empty spacer, so short names wrapped). One line, like Samsung Messages.
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        c.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (unread) FontWeight.Bold else FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (c.pinned) Icon(Icons.Filled.PushPin, stringResource(R.string.label_pinned), Modifier.padding(start = 4.dp).size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (c.muted) Icon(Icons.Outlined.NotificationsOff, stringResource(R.string.label_muted), Modifier.padding(start = 4.dp).size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(time, maxLines = 1, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
             }
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val draft = if (c.hasDraft) stringResource(R.string.label_draft) + " " else ""

@@ -2,7 +2,6 @@ package com.smscore.app
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,8 +24,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Kept from V0.1: no screenshots or recents thumbnails of message content.
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        // V1.2: screenshot protection (FLAG_SECURE) removed at the owner's request; screenshots are allowed everywhere.
         enableEdgeToEdge()
         launch = parse(intent)
         // V0.9.3: a rotation or theme change keeps the unlocked state; a fresh start is locked.
@@ -47,6 +45,8 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // Lock again after the chosen time in the background (30 s to 5 min).
         val p = SmsCoreApp.instance.prefs.current
+        // V1.2: screenshots are allowed, but with App lock on the Recents preview stays blank (Android 13+).
+        if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!p.appLock)
         if (p.appLock && stoppedAt > 0 &&
             android.os.SystemClock.elapsedRealtime() - stoppedAt > p.lockAfterSeconds * 1000L) locked = true
         if (locked) unlock()
