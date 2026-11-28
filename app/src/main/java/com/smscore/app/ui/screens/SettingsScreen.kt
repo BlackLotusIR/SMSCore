@@ -139,6 +139,8 @@ fun SettingsScreen(nav: NavController) {
             CardLabel(stringResource(R.string.settings_advanced))
             CardGroup {
                 SettingLink(stringResource(R.string.title_backup)) { nav.navigate(Routes.BACKUP) }
+                SettingLink(stringResource(R.string.title_trash)) { nav.navigate(Routes.TRASH) }
+                SettingLink(stringResource(R.string.title_audit)) { nav.navigate(Routes.AUDIT) }
                 SettingLink(stringResource(R.string.title_diagnostics)) { nav.navigate(Routes.DIAGNOSTICS) }
             }
             Text(

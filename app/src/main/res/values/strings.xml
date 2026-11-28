@@ -73,8 +73,8 @@
     <string name="default_set">Set as default</string>
     <string name="default_switch_back">Open default apps / switch back</string>
     <string name="delete_message_title">Delete this message?</string>
-    <string name="delete_message_body">It is permanently removed from the phone\'s SMS storage. This cannot be undone.</string>
-    <string name="delete_threads_body">All messages in it are permanently removed from the phone\'s SMS storage. This cannot be undone. To keep them out of sight instead, use Archive.</string>
+    <string name="delete_message_body">A text message moves to Trash, where you can restore it. A picture message (MMS) is deleted permanently.</string>
+    <string name="delete_threads_body">Text messages move to Trash, where you can restore them. Picture messages (MMS) in it are deleted permanently. To only hide a conversation, use Archive.</string>
     <string name="detail_error">Error code</string>
     <string name="detail_from">From</string>
     <string name="detail_to">To</string>
@@ -360,12 +360,28 @@ Rules added: %4$d</string>
     <string name="action_empty_spam">Empty Spam</string>
     <string name="action_delete_forever">Delete permanently</string>
     <string name="spam_info_body2">These messages are still stored on the phone. Tap one to restore it. Long-press to select several, then restore or delete them.</string>
-    <string name="spam_delete_body">They are removed from the phone\'s SMS storage and cannot be restored from SMS Core. Nothing else is deleted. Make a backup first if you may need them.</string>
+    <string name="spam_delete_body">They move to Trash. You can restore them from there until you empty Trash. Nothing is removed automatically.</string>
     <string name="spam_last_backup">Last backup: %1$s</string>
     <string name="spam_no_backup">No backup made yet.</string>
     <string name="spam_open_backup">Back up first</string>
-    <string name="spam_deleted_toast">%1$d deleted</string>
+    <string name="spam_deleted_toast">%1$d moved to Trash</string>
     <string name="spam_header_count">Hidden by Guard</string>
+    <string name="action_move_to_trash">Move to Trash</string>
+    <string name="title_trash">Trash</string>
+    <string name="title_audit">Activity log</string>
+    <string name="trash_info_title">Kept until you decide</string>
+    <string name="trash_info_body">Deleted text messages stay here until you restore them or delete them permanently. Nothing is removed automatically. Tap a message for options; long-press to select several.</string>
+    <string name="trash_empty">Trash is empty.</string>
+    <string name="trash_from_spam">From Spam</string>
+    <string name="trash_from_conversation">From conversations</string>
+    <string name="trash_deleted_at">Deleted %1$s</string>
+    <string name="action_empty_trash">Empty Trash</string>
+    <string name="action_restore">Restore</string>
+    <string name="trash_restore_body">Messages from Spam go back to Spam; others go back to their conversation.</string>
+    <string name="trash_purge_body">They are removed from SMS Core and cannot be restored, except from a backup made earlier.</string>
+    <string name="trash_restored_toast">%1$d restored</string>
+    <string name="audit_empty">No activity yet.</string>
+    <string name="audit_info">What Guard, Spam, Trash and backup did, newest first. Message text is never stored here.</string>
     <plurals name="confirm_send_group">
         <item quantity="one">This sends a separate SMS to %d recipient.</item>
         <item quantity="other">This sends a separate SMS to each of %d recipients. Replies arrive in separate conversations. This is not a group MMS.</item>
@@ -419,11 +435,19 @@ Rules added: %4$d</string>
         <item quantity="other">This sends one group MMS to %d recipients. Everyone sees the replies. Uses mobile data.</item>
     </plurals>
     <plurals name="spam_delete_title">
-        <item quantity="one">Permanently delete %d message?</item>
-        <item quantity="other">Permanently delete %d messages?</item>
+        <item quantity="one">Move %d message to Trash?</item>
+        <item quantity="other">Move %d messages to Trash?</item>
     </plurals>
     <plurals name="n_selected">
         <item quantity="one">%d selected</item>
         <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="trash_restore_title">
+        <item quantity="one">Restore %d message?</item>
+        <item quantity="other">Restore %d messages?</item>
+    </plurals>
+    <plurals name="trash_purge_title">
+        <item quantity="one">Permanently delete %d message?</item>
+        <item quantity="other">Permanently delete %d messages?</item>
     </plurals>
 </resources>

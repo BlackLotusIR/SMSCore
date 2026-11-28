@@ -53,7 +53,6 @@ import com.smscore.app.ui.components.InfoCard
 import com.smscore.app.ui.components.LargeTitleList
 import com.smscore.app.ui.components.app
 import com.smscore.app.ui.components.cardColor
-import com.smscore.app.ui.components.fullTime
 import com.smscore.app.ui.components.live
 import com.smscore.app.ui.components.shortTime
 import kotlinx.coroutines.launch
@@ -84,14 +83,14 @@ fun SpamScreen(nav: NavController) {
                 IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, null) }
                 DropdownMenu(menu, { menu = false }) {
                     if (present.isNotEmpty()) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.action_select_all)) },
-                            onClick = { menu = false; selected = present.map { it.smsId }.toSet() })
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_empty_spam), color = MaterialTheme.colorScheme.error) },
                             leadingIcon = { Icon(Icons.Outlined.Delete, null, tint = MaterialTheme.colorScheme.error) },
                             onClick = { menu = false; deleteAsk = present },
                         )
                     }
+                    DropdownMenuItem(text = { Text(stringResource(R.string.title_trash)) },
+                        onClick = { menu = false; nav.navigate(Routes.TRASH) })
                     DropdownMenuItem(text = { Text(stringResource(R.string.tab_settings)) },
                         onClick = { menu = false; nav.navigate(Routes.SETTINGS) })
                 }
@@ -176,7 +175,7 @@ fun SpamScreen(nav: NavController) {
                         Text(stringResource(R.string.restore_and_allow))
                     }
                     if (msgs.size == 1) TextButton({ restoreAsk = null; deleteAsk = msgs }) {
-                        Text(stringResource(R.string.action_delete_forever), color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.action_move_to_trash), color = MaterialTheme.colorScheme.error)
                     }
                     TextButton({ restoreAsk = null }) { Text(stringResource(R.string.action_cancel)) }
                 }
@@ -185,21 +184,11 @@ fun SpamScreen(nav: NavController) {
     }
 
     deleteAsk?.let { msgs ->
-        val last = remember { app.backup.lastBackup() }
         AlertDialog(
             onDismissRequest = { deleteAsk = null },
-            icon = { Icon(Icons.Outlined.Delete, null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Icons.Outlined.Delete, null) },
             title = { Text(pluralStringResource(R.plurals.spam_delete_title, msgs.size, msgs.size)) },
-            text = {
-                Column {
-                    Text(stringResource(R.string.spam_delete_body))
-                    Text(
-                        last?.let { stringResource(R.string.spam_last_backup, fullTime(ctx, it.time)) } ?: stringResource(R.string.spam_no_backup),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 10.dp),
-                    )
-                }
-            },
+            text = { Text(stringResource(R.string.spam_delete_body)) },
             confirmButton = {
                 TextButton({
                     deleteAsk = null; selected = emptySet()
@@ -209,14 +198,9 @@ fun SpamScreen(nav: NavController) {
                             Toast.makeText(ctx, ctx.getString(R.string.spam_deleted_toast, n), Toast.LENGTH_SHORT).show()
                         }
                     }
-                }) { Text(stringResource(R.string.action_delete_forever), color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.action_move_to_trash)) }
             },
-            dismissButton = {
-                Row {
-                    TextButton({ deleteAsk = null; nav.navigate(Routes.BACKUP) }) { Text(stringResource(R.string.spam_open_backup)) }
-                    TextButton({ deleteAsk = null }) { Text(stringResource(R.string.action_cancel)) }
-                }
-            },
+            dismissButton = { TextButton({ deleteAsk = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }

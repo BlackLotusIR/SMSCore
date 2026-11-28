@@ -17,8 +17,8 @@ import com.smscore.guard.simulate
 /**
  * Glue between the pure Guard engine and Android storage.
  * Quarantine is metadata only: messages stay in the Android SMS store and are
- * hidden inside SMS Core. Restoring removes the metadata. SMS rows are deleted only by
- * [deleteSpam], which runs solely after the user confirms it on the Spam screen.
+ * hidden inside SMS Core. Restoring removes the metadata. SMS rows leave the SMS store only
+ * through [deleteSpam], after the user confirms it, and then go to Trash.
  */
 class GuardRepository(
     private val db: AppDatabase,
@@ -26,6 +26,7 @@ class GuardRepository(
     private val contacts: ContactsRepository,
     private val sms: SmsRepository,
     private val health: Health,
+    private val trash: TrashRepository,
 ) {
     private fun engine() = GuardEngine(db.rules(), prefs.current.guard)
 
@@ -105,25 +106,26 @@ class GuardRepository(
     }
 
     /**
-     * User-confirmed permanent delete of quarantined messages. Each row is re-checked first:
-     * it must still exist with the same receive time and sender, so a reused id can never
-     * delete an unrelated message. Returns how many SMS rows were deleted.
+     * User-confirmed delete of quarantined messages: they move to Trash. Each row is re-checked
+     * first: it must still exist with the same receive time and sender, so a reused id can never
+     * move an unrelated message. Returns how many moved.
      */
     fun deleteSpam(messages: Collection<QuarantinedMessage>): Int {
         val wanted = messages.associateBy { it.smsId }
         val rows = sms.smsByIds(wanted.keys)
-        var deleted = 0
-        val released = ArrayList<Long>()
+        val ok = ArrayList<Long>()
+        val gone = ArrayList<Long>()
         for ((id, q) in wanted) {
             val row = rows[id]
-            if (row == null) { released += id; continue } // already gone: only forget the entry
-            if (row.date != q.date || !PhoneNumbers.same(row.address, q.address)) continue
-            if (sms.deleteSms(id)) { deleted++; released += id }
+            if (row == null) { gone += id; continue } // already gone: only forget the entry
+            if (row.date == q.date && PhoneNumbers.same(row.address, q.address)) ok += id
         }
-        db.release(released)
-        repeat(deleted) { health.count("spam_deleted") }
-        db.audit("spam_delete", "$deleted message(s) permanently deleted by user")
-        return deleted
+        val moved = trash.moveSms(ok, TrashRepository.ORIGIN_SPAM, ok.associateWith { wanted.getValue(it).reason })
+        val stillThere = sms.smsByIds(ok).keys
+        db.release(gone + ok.filter { it !in stillThere })
+        repeat(moved) { health.count("spam_deleted") }
+        db.audit("spam_delete", "$moved message(s) moved from Spam to Trash by user")
+        return moved
     }
 
     /** Removes quarantine entries whose SMS row no longer exists. */
@@ -168,22 +170,84 @@ class GuardRepository(
         }
 
     /** Suggested starting rules (from the spec's examples). Added disabled so the user reviews them first. */
+    /**
+     * Templates, from the owner's keyword lists. Added switched off so they can be
+     * previewed first. Matching ignores Persian/Latin digit and ZWNJ differences.
+     * Contacts and one-time codes stay protected by the global settings.
+     */
     fun templates(): List<Rule> = listOf(
         Rule(
-            name = "Persian sales ads", enabled = false, action = GuardAction.QUARANTINE, combine = com.smscore.guard.Combine.ANY,
-            conditions = listOf("فروش ویژه", "تخفیف استثنایی", "جشنواره فروش").map { Condition(value = it) },
+            name = "Promotional keywords (high likelihood)", enabled = false, action = GuardAction.QUARANTINE,
+            combine = com.smscore.guard.Combine.ANY,
+            conditions = HIGH_PROMO.map { Condition(value = it) },
         ),
         Rule(
-            name = "Instant loan offers", enabled = false, action = GuardAction.QUARANTINE,
-            conditions = listOf(Condition(value = "وام فوری")),
-        ),
-        Rule(
-            name = "Unsubscribe footer (لغو11)", enabled = false, action = GuardAction.QUARANTINE,
-            conditions = listOf(Condition(op = Operator.REGEX, value = "لغو\\s*[0-9۰-۹]+\\s*$")),
-        ),
-        Rule(
-            name = "Links from unknown senders", enabled = false, action = GuardAction.QUARANTINE,
-            conditions = listOf(Condition(ConditionKind.HAS_LINK), Condition(ConditionKind.SENDER_IS_CONTACT, negate = true)),
+            name = "Promotional keywords (medium likelihood)", enabled = false, action = GuardAction.QUARANTINE_NOTIFY,
+            combine = com.smscore.guard.Combine.ANY,
+            // "OFF" as a whole word only, so "office" does not match.
+            conditions = MEDIUM_PROMO.map { Condition(op = if (it == "OFF") Operator.WHOLE_WORD else Operator.CONTAINS, value = it) },
         ),
     )
+
+    companion object {
+        val HIGH_PROMO = listOf(
+            "لغو11",
+            "لغو 11",
+            "لغو۱۱",
+            "لغو ۱۱",
+            "بلک فرایدی",
+            "بلکفرایدی",
+            "کد تخفیف",
+            "تخفیف ویژه",
+            "تخفیف استثنایی",
+            "تخفیفات",
+            "تخفیف بیشتر",
+            "بزرگترین حراج",
+            "حراج سال",
+            "خرید با تخفیف",
+            "فرصت خرید اقتصادی",
+            "کف خرید",
+            "حداقل خرید",
+            "حداقل سبد",
+            "اعتبار هدیه",
+            "اعتبار خرید آنی",
+            "مشاوره ارسال عدد",
+            "برنده شدن جایزه",
+            "امتیاز برای جایزه",
+            "درصد تخفیف",
+            "اولین خرید",
+        )
+        val MEDIUM_PROMO = listOf(
+            "تخفیف",
+            "حراج",
+            "OFF",
+            "ارسال رایگان",
+            "اینترنت رایگان",
+            "فقط امروز",
+            "فقط تا امشب",
+            "تا امشب",
+            "تا پایان امشب",
+            "تا شب",
+            "همین حالا",
+            "از دست نده",
+            "از دست ندی",
+            "وارد سایت شو",
+            "روی لینک زیر بزن",
+            "فرصت خرید",
+            "خرید حضوری",
+            "خرید آنلاین",
+            "خرید بالای",
+            "سبد خرید",
+            "قسطه",
+            "اعتبار خرید",
+            "فعالسازی اعتبار",
+            "فعالسازی کیف پول",
+            "جایزه",
+            "هدیه",
+            "منتظرته",
+            "شانست",
+            "آغاز شد",
+            "شروع شد",
+        )
+    }
 }

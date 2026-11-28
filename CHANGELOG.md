@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.7 (versionCode 8), lab build: Trash, activity log and V0.6 fixes
+
+### New
+- **Trash.** Deleting text messages, from Spam, a conversation or a single message, no longer removes them for good. A copy is saved in SMS Core first, then the message leaves the phone's SMS store. Trash is reached from ⋮ on Messages and Spam, or from Settings.
+  - Restore puts messages back. Messages that came from Spam go back to Spam; others go back to their conversation. A message that is already back (for example from a backup) is not duplicated.
+  - Delete permanently and Empty Trash ask for confirmation and show your last backup time.
+  - Nothing is ever removed from Trash automatically.
+  - MMS (pictures) are not kept in Trash; deleting them is still permanent, and the confirmation says so.
+- **Activity log** (Guard ⋮ or Settings): what Guard, Spam, Trash and backup did, newest first. It holds counts only, never message text.
+- **Guard templates replaced** with the owner's two Persian keyword lists:
+  - "Promotional keywords (high likelihood)" has 25 phrases and hides matches.
+  - "Promotional keywords (medium likelihood)" has 30 phrases. It hides matches and notifies you. "OFF" only matches as a whole word.
+  - Both are added switched off so you can preview them first. Contacts and one-time codes stay protected.
+- Diagnostics: "In Trash" line and counters `trashed`, `trash_restored`, `trash_purged`, `trash_restore_failed`.
+- Database schema 2 (adds the trash table; existing data is kept).
+
+### Fixed (from V0.6 test)
+- Pin, Archive, Mark as read/unread and Mute in the conversation list did nothing: the selection was cleared before the action ran. They now act on the selected conversations.
+- "Mark as unread" has an icon.
+- Spam: "Select all" is no longer in the ⋮ menu; it appears in the selection bar once a message is selected, as in the inbox.
+
 ## 0.6 (versionCode 7), lab build: new look and Spam cleanup
 
 ### New

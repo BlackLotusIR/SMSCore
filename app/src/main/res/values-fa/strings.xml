@@ -72,8 +72,8 @@
     <string name="default_set">تنظیم به‌عنوان پیش‌فرض</string>
     <string name="default_switch_back">برنامه‌های پیش‌فرض / بازگشت</string>
     <string name="delete_message_title">این پیام حذف شود؟</string>
-    <string name="delete_message_body">پیام برای همیشه از حافظه پیامک گوشی حذف می‌شود و قابل بازگشت نیست.</string>
-    <string name="delete_threads_body">همه پیام‌های آن برای همیشه از حافظه پیامک گوشی حذف می‌شوند و قابل بازگشت نیست. برای فقط پنهان کردن، از «بایگانی» استفاده کنید.</string>
+    <string name="delete_message_body">پیام متنی به سطل زباله منتقل می‌شود و قابل بازگرداندن است. پیام تصویری (MMS) برای همیشه حذف می‌شود.</string>
+    <string name="delete_threads_body">پیام‌های متنی به سطل زباله منتقل می‌شوند و قابل بازگرداندن هستند. پیام‌های تصویری (MMS) آن برای همیشه حذف می‌شوند. برای فقط پنهان کردن، از «بایگانی» استفاده کنید.</string>
     <string name="detail_error">کد خطا</string>
     <string name="detail_from">از</string>
     <string name="detail_to">به</string>
@@ -359,12 +359,28 @@
     <string name="action_empty_spam">خالی کردن هرزنامه</string>
     <string name="action_delete_forever">حذف برای همیشه</string>
     <string name="spam_info_body2">این پیام‌ها همچنان در گوشی ذخیره‌اند. برای بازگرداندن روی یکی بزنید. برای انتخاب چند مورد نگه دارید، سپس بازگردانید یا حذف کنید.</string>
-    <string name="spam_delete_body">این پیام‌ها از حافظه پیامک گوشی پاک می‌شوند و از SMS Core قابل بازگشت نیستند. چیز دیگری حذف نمی‌شود. اگر ممکن است لازمشان داشته باشید، اول پشتیبان بگیرید.</string>
+    <string name="spam_delete_body">این پیام‌ها به سطل زباله منتقل می‌شوند و تا وقتی سطل زباله را خالی نکنید، قابل بازگرداندن هستند. هیچ چیزی خودکار پاک نمی‌شود.</string>
     <string name="spam_last_backup">آخرین پشتیبان: %1$s</string>
     <string name="spam_no_backup">هنوز پشتیبانی گرفته نشده است.</string>
     <string name="spam_open_backup">اول پشتیبان بگیر</string>
-    <string name="spam_deleted_toast">%1$d مورد حذف شد</string>
+    <string name="spam_deleted_toast">%1$d مورد به سطل زباله رفت</string>
     <string name="spam_header_count">پنهان‌شده توسط محافظ</string>
+    <string name="action_move_to_trash">انتقال به سطل زباله</string>
+    <string name="title_trash">سطل زباله</string>
+    <string name="title_audit">گزارش فعالیت</string>
+    <string name="trash_info_title">تا تصمیم شما نگه داشته می‌شوند</string>
+    <string name="trash_info_body">پیام‌های متنی حذف‌شده تا وقتی آن‌ها را بازگردانید یا برای همیشه حذف کنید اینجا می‌مانند. هیچ چیزی خودکار پاک نمی‌شود. برای گزینه‌ها روی پیام بزنید؛ برای انتخاب چند مورد نگه دارید.</string>
+    <string name="trash_empty">سطل زباله خالی است.</string>
+    <string name="trash_from_spam">از هرزنامه</string>
+    <string name="trash_from_conversation">از گفتگوها</string>
+    <string name="trash_deleted_at">حذف‌شده %1$s</string>
+    <string name="action_empty_trash">خالی کردن سطل زباله</string>
+    <string name="action_restore">بازگرداندن</string>
+    <string name="trash_restore_body">پیام‌های هرزنامه به هرزنامه و بقیه به گفتگوی خود برمی‌گردند.</string>
+    <string name="trash_purge_body">این پیام‌ها از SMS Core پاک می‌شوند و جز از پشتیبانی که قبلاً گرفته‌اید قابل بازگشت نیستند.</string>
+    <string name="trash_restored_toast">%1$d مورد بازگردانده شد</string>
+    <string name="audit_empty">هنوز فعالیتی ثبت نشده است.</string>
+    <string name="audit_info">کارهایی که محافظ، هرزنامه، سطل زباله و پشتیبان‌گیری انجام داده‌اند، از جدید به قدیم. متن پیام‌ها هرگز اینجا ذخیره نمی‌شود.</string>
     <plurals name="confirm_send_group">
         <item quantity="one">این یک پیامک جداگانه برای %d گیرنده می‌فرستد.</item>
         <item quantity="other">این برای هر یک از %d گیرنده یک پیامک جداگانه می‌فرستد. پاسخ‌ها در گفتگوهای جداگانه می‌آیند. این MMS گروهی نیست.</item>
@@ -418,11 +434,19 @@
         <item quantity="other">این یک MMS گروهی برای %d گیرنده می‌فرستد. همه پاسخ‌ها را می‌بینند. از داده همراه استفاده می‌کند.</item>
     </plurals>
     <plurals name="spam_delete_title">
-        <item quantity="one">%d پیام برای همیشه حذف شود؟</item>
-        <item quantity="other">%d پیام برای همیشه حذف شود؟</item>
+        <item quantity="one">%d پیام به سطل زباله منتقل شود؟</item>
+        <item quantity="other">%d پیام به سطل زباله منتقل شود؟</item>
     </plurals>
     <plurals name="n_selected">
         <item quantity="one">%d انتخاب‌شده</item>
         <item quantity="other">%d انتخاب‌شده</item>
+    </plurals>
+    <plurals name="trash_restore_title">
+        <item quantity="one">%d پیام بازگردانده شود؟</item>
+        <item quantity="other">%d پیام بازگردانده شود؟</item>
+    </plurals>
+    <plurals name="trash_purge_title">
+        <item quantity="one">%d پیام برای همیشه حذف شود؟</item>
+        <item quantity="other">%d پیام برای همیشه حذف شود؟</item>
     </plurals>
 </resources>

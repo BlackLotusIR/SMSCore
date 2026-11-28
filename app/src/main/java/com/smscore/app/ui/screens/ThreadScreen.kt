@@ -314,7 +314,7 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
             title = { Text(stringResource(R.string.delete_message_title)) },
             text = { Text(stringResource(R.string.delete_message_body)) },
             confirmButton = {
-                TextButton({ confirmDeleteMsg = null; app.appScope.launch { app.sms.deleteMessage(m) } }) {
+                TextButton({ confirmDeleteMsg = null; app.appScope.launch { app.trash.deleteMessage(m) } }) {
                     Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -330,7 +330,7 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
             confirmButton = {
                 TextButton({
                     confirmDeleteThread = false
-                    app.appScope.launch { app.sms.deleteThreads(listOf(threadId)) }
+                    app.appScope.launch { app.trash.deleteThreads(listOf(threadId)) }
                     nav.popBackStack()
                 }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
             },

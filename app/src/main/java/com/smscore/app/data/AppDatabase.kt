@@ -81,6 +81,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
                 created INTEGER NOT NULL
             )"""
         )
+        createTrash(db)
         db.execSQL(
             """CREATE TABLE audit (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -92,7 +93,65 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Version 1 is the first schema; add stepwise, non-destructive migrations here.
+        // Stepwise, non-destructive migrations only.
+        if (oldVersion < 2) createTrash(db)
+    }
+
+    /** V0.7: SMS the user deleted, kept until the user restores or empties them. */
+    private fun createTrash(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS trash (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                origin TEXT NOT NULL,
+                address TEXT NOT NULL,
+                body TEXT NOT NULL,
+                type INTEGER NOT NULL,
+                date INTEGER NOT NULL,
+                date_sent INTEGER NOT NULL,
+                read INTEGER NOT NULL,
+                seen INTEGER NOT NULL,
+                status INTEGER NOT NULL,
+                sub_id INTEGER NOT NULL,
+                reason TEXT,
+                deleted_at INTEGER NOT NULL
+            )"""
+        )
+    }
+
+    // ------------------------------------------------------------ trash
+
+    data class TrashRow(
+        val id: Long = 0, val origin: String, val address: String, val body: String, val type: Int,
+        val date: Long, val dateSent: Long, val read: Boolean, val seen: Boolean, val status: Int,
+        val subId: Int, val reason: String?, val deletedAt: Long,
+    )
+
+    fun addTrash(r: TrashRow): Long = writableDatabase.insertOrThrow("trash", null, ContentValues().apply {
+        put("origin", r.origin); put("address", r.address); put("body", r.body); put("type", r.type)
+        put("date", r.date); put("date_sent", r.dateSent); put("read", if (r.read) 1 else 0); put("seen", if (r.seen) 1 else 0)
+        put("status", r.status); put("sub_id", r.subId); if (r.reason != null) put("reason", r.reason) else putNull("reason")
+        put("deleted_at", r.deletedAt)
+    }).also { changed() }
+
+    fun trash(): List<TrashRow> = readableDatabase.query("trash", null, null, null, null, null, "deleted_at DESC, id DESC").use { c ->
+        val out = ArrayList<TrashRow>(c.count)
+        fun i(n: String) = c.getColumnIndexOrThrow(n)
+        while (c.moveToNext()) out += TrashRow(
+            id = c.getLong(i("id")), origin = c.getString(i("origin")), address = c.getString(i("address")),
+            body = c.getString(i("body")), type = c.getInt(i("type")), date = c.getLong(i("date")),
+            dateSent = c.getLong(i("date_sent")), read = c.getInt(i("read")) != 0, seen = c.getInt(i("seen")) != 0,
+            status = c.getInt(i("status")), subId = c.getInt(i("sub_id")),
+            reason = if (c.isNull(i("reason"))) null else c.getString(i("reason")), deletedAt = c.getLong(i("deleted_at")),
+        )
+        out
+    }
+
+    fun trashCount(): Int = readableDatabase.rawQuery("SELECT COUNT(*) FROM trash", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+
+    fun removeTrash(ids: Collection<Long>) {
+        if (ids.isEmpty()) return
+        ids.chunked(500).forEach { writableDatabase.delete("trash", "id IN (${it.joinToString(",")})", null) }
+        changed()
     }
 
     // ------------------------------------------------------------ rules
@@ -345,6 +404,6 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
     }
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
     }
 }

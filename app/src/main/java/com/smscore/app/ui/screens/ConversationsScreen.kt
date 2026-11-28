@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.MarkChatRead
+import androidx.compose.material.icons.outlined.MarkChatUnread
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Unarchive
@@ -88,7 +89,8 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
     val selecting = selected.isNotEmpty()
     val chosen = list.filter { it.threadId in selected }
 
-    fun io(block: () -> Unit) { scope.launch(Dispatchers.IO) { block() }; selected = emptySet() }
+    // Capture the selection now: the block runs later, after the selection is cleared.
+    fun io(block: (Set<Long>) -> Unit) { val ids = selected; scope.launch(Dispatchers.IO) { block(ids) }; selected = emptySet() }
 
     var filterUnread by remember { mutableStateOf(false) }
     val shown = if (filterUnread) list.filter { it.unreadCount > 0 } else list
@@ -118,6 +120,8 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.title_archived) + if (archivedCount > 0) " ($archivedCount)" else "") },
                             onClick = { menu = false; nav.navigate(Routes.ARCHIVED) })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.title_trash)) },
+                            onClick = { menu = false; nav.navigate(Routes.TRASH) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.title_backup)) },
                             onClick = { menu = false; nav.navigate(Routes.BACKUP) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.title_diagnostics)) },
@@ -135,10 +139,10 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
                     }
                     Spacer(Modifier.weight(1f))
                     val allPinned = chosen.all { it.pinned }
-                    IconButton({ io { app.db.setPinned(selected, !allPinned) } }) {
+                    IconButton({ io { app.db.setPinned(it, !allPinned) } }) {
                         Icon(if (allPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin, stringResource(if (allPinned) R.string.action_unpin else R.string.action_pin))
                     }
-                    IconButton({ io { app.db.setArchived(selected, !archived) } }) {
+                    IconButton({ io { app.db.setArchived(it, !archived) } }) {
                         Icon(if (archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive, stringResource(if (archived) R.string.action_unarchive else R.string.action_archive))
                     }
                     IconButton({ confirmDelete = true }) { Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete)) }
@@ -149,16 +153,17 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_mark_read)) },
                                 leadingIcon = { Icon(Icons.Outlined.MarkChatRead, null) },
-                                onClick = { menu = false; io { selected.forEach(app.sms::markThreadRead) } },
+                                onClick = { menu = false; io { it.forEach(app.sms::markThreadRead) } },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_mark_unread)) },
-                                onClick = { menu = false; io { selected.forEach(app.sms::markThreadUnread) } },
+                                leadingIcon = { Icon(Icons.Outlined.MarkChatUnread, null) },
+                                onClick = { menu = false; io { it.forEach(app.sms::markThreadUnread) } },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(if (allMuted) R.string.action_unmute else R.string.action_mute)) },
                                 leadingIcon = { Icon(Icons.Outlined.NotificationsOff, null) },
-                                onClick = { menu = false; io { app.db.setMuted(selected, !allMuted) } },
+                                onClick = { menu = false; io { app.db.setMuted(it, !allMuted) } },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_block)) },
@@ -216,7 +221,7 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
             title = { Text(pluralStringResource(R.plurals.delete_threads_title, selected.size, selected.size)) },
             text = { Text(stringResource(R.string.delete_threads_body)) },
             confirmButton = {
-                TextButton({ confirmDelete = false; val ids = selected; io { app.sms.deleteThreads(ids) } }) {
+                TextButton({ confirmDelete = false; io { app.trash.deleteThreads(it) } }) {
                     Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                 }
             },

@@ -43,6 +43,8 @@ import com.smscore.app.ui.screens.SettingsScreen
 import com.smscore.app.ui.screens.SimulationScreen
 import com.smscore.app.ui.screens.SpamScreen
 import com.smscore.app.ui.screens.ThreadScreen
+import com.smscore.app.ui.screens.TrashScreen
+import com.smscore.app.ui.screens.AuditScreen
 
 sealed class LaunchRequest {
     data class OpenThread(val threadId: Long) : LaunchRequest()
@@ -58,6 +60,8 @@ object Routes {
     const val SETTINGS = "settings"
     const val DIAGNOSTICS = "diagnostics"
     const val BACKUP = "backup"
+    const val TRASH = "trash"
+    const val AUDIT = "audit"
     const val SEARCH = "search"
     const val SIMULATE = "simulate"
     fun thread(id: Long) = "thread/$id"
@@ -103,6 +107,8 @@ fun AppRoot(launch: LaunchRequest?, onLaunchHandled: () -> Unit) {
             composable(Routes.SETTINGS) { SettingsScreen(nav) }
             composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(nav) }
             composable(Routes.BACKUP) { BackupScreen(nav) }
+            composable(Routes.TRASH) { TrashScreen(nav) }
+            composable(Routes.AUDIT) { AuditScreen(nav) }
             composable(Routes.SEARCH) { SearchScreen(nav) }
             composable(Routes.SIMULATE) { SimulationScreen(nav) }
             composable("thread/{id}", listOf(navArgument("id") { type = NavType.LongType })) {

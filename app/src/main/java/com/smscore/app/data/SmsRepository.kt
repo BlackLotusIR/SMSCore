@@ -412,6 +412,14 @@ class SmsRepository(
         runCatching { resolver.delete(ContentUris.withAppendedId(base, message.id), null, null) }
     }
 
+    /** An SMS row with this address, time and text, in any box. */
+    fun findSms(address: String, date: Long, body: String): Long? = runCatching {
+        resolver.query(
+            Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY),
+            "${Telephony.Sms.ADDRESS} = ? AND ${Telephony.Sms.DATE} = ?", arrayOf(address, date.toString()), null
+        )?.use { c -> var r: Long? = null; while (c.moveToNext() && r == null) if (c.getString(1) == body) r = c.getLong(0); r }
+    }.getOrNull()
+
     /** Deletes one SMS row. True only when the provider reports a deleted row. */
     fun deleteSms(id: Long): Boolean = runCatching {
         resolver.delete(ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, id), null, null) > 0

@@ -39,6 +39,7 @@ class SmsCoreApp : Application() {
     lateinit var contacts: ContactsRepository private set
     lateinit var sms: SmsRepository private set
     lateinit var guard: GuardRepository private set
+    lateinit var trash: com.smscore.app.data.TrashRepository private set
     lateinit var sender: SmsSender private set
     lateinit var notifications: Notifications private set
     lateinit var journal: RecoveryJournal private set
@@ -83,7 +84,8 @@ class SmsCoreApp : Application() {
             prefs = Prefs(this)
             contacts = ContactsRepository(this)
             sms = SmsRepository(this, contacts, db)
-            guard = GuardRepository(db, prefs, contacts, sms, health)
+            trash = com.smscore.app.data.TrashRepository(contentResolver, db, sms, health)
+            guard = GuardRepository(db, prefs, contacts, sms, health, trash)
             notifications = Notifications(this, contacts, prefs, health)
             sender = SmsSender(this, sms, db, prefs, health)
             journal = RecoveryJournal(java.io.File(filesDir, "recovery"))

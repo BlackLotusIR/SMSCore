@@ -120,6 +120,7 @@ private fun report(ctx: android.content.Context, d: Diag): String = buildString 
     appendLine("Active SIMs: ${d.sims.size}")
     appendLine("Pending recovery: SMS ${d.pendingSms}, MMS payloads ${d.pendingMms}, unreadable ${d.unreadable}")
     appendLine("Hidden by Guard: ${d.quarantined}")
+    appendLine("In Trash: " + runCatching { app.db.trashCount() }.getOrDefault(-1))
     appendLine("Last backup: " + (app.backup.lastBackup()?.let { "${fullTime(ctx, it.time)}, ${it.messages} SMS, verified ${it.verified}" } ?: "none"))
     appendLine("Saved before unlock, waiting for Guard: ${d.lockedWaiting}")
     appendLine("Battery: ${if (d.batteryUnrestricted) "unrestricted" else "optimized"}, background restricted: ${d.backgroundRestricted}, standby bucket: ${d.standbyBucket}")
