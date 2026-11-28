@@ -82,6 +82,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
             )"""
         )
         createTrash(db)
+        createScheduled(db)
         db.execSQL(
             """CREATE TABLE audit (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -95,6 +96,70 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // Stepwise, non-destructive migrations only.
         if (oldVersion < 2) createTrash(db)
+        if (oldVersion < 3) createScheduled(db)
+    }
+
+    /** V0.8: messages the user scheduled. Kept (with their final state) until the user removes them. */
+    private fun createScheduled(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS scheduled (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                thread_id INTEGER NOT NULL,
+                addresses TEXT NOT NULL,
+                body TEXT NOT NULL,
+                sub_id INTEGER NOT NULL,
+                due INTEGER NOT NULL,
+                created INTEGER NOT NULL,
+                state TEXT NOT NULL,
+                detail TEXT
+            )"""
+        )
+    }
+
+    // ------------------------------------------------------------ scheduled send
+
+    data class Scheduled(
+        val id: Long = 0, val threadId: Long, val addresses: List<String>, val body: String, val subId: Int,
+        val due: Long, val created: Long, val state: String, val detail: String? = null,
+    )
+
+    fun addScheduled(m: Scheduled): Long = writableDatabase.insertOrThrow("scheduled", null, ContentValues().apply {
+        put("thread_id", m.threadId); put("addresses", m.addresses.joinToString("\n")); put("body", m.body)
+        put("sub_id", m.subId); put("due", m.due); put("created", m.created); put("state", m.state)
+        if (m.detail != null) put("detail", m.detail) else putNull("detail")
+    }).also { changed() }
+
+    fun scheduled(where: String? = null, args: Array<String>? = null): List<Scheduled> =
+        readableDatabase.query("scheduled", null, where, args, null, null, "due ASC, id ASC").use { c ->
+            val out = ArrayList<Scheduled>(c.count)
+            fun i(n: String) = c.getColumnIndexOrThrow(n)
+            while (c.moveToNext()) out += Scheduled(
+                id = c.getLong(i("id")), threadId = c.getLong(i("thread_id")),
+                addresses = c.getString(i("addresses")).split('\n').filter { it.isNotBlank() },
+                body = c.getString(i("body")), subId = c.getInt(i("sub_id")), due = c.getLong(i("due")),
+                created = c.getLong(i("created")), state = c.getString(i("state")),
+                detail = if (c.isNull(i("detail"))) null else c.getString(i("detail")),
+            )
+            out
+        }
+
+    /** Moves one item from [from] to [to] atomically; false if it was not in [from] (prevents double sends). */
+    fun moveScheduledState(id: Long, from: String, to: String, detail: String? = null): Boolean {
+        val n = writableDatabase.update("scheduled", ContentValues().apply {
+            put("state", to); if (detail != null) put("detail", detail) else putNull("detail")
+        }, "id = ? AND state = ?", arrayOf(id.toString(), from))
+        if (n > 0) changed()
+        return n > 0
+    }
+
+    fun setScheduledDue(id: Long, due: Long) {
+        writableDatabase.update("scheduled", ContentValues().apply { put("due", due) }, "id = ?", arrayOf(id.toString()))
+        changed()
+    }
+
+    fun removeScheduled(id: Long) {
+        writableDatabase.delete("scheduled", "id = ?", arrayOf(id.toString()))
+        changed()
     }
 
     /** V0.7: SMS the user deleted, kept until the user restores or empties them. */
@@ -404,6 +469,6 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
     }
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
     }
 }

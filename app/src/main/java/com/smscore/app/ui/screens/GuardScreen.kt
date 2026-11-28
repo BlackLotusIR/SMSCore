@@ -117,7 +117,6 @@ fun GuardScreen(nav: NavController) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.rules_templates)) }, onClick = { menu = false; templates = true })
                         DropdownMenuItem(text = { Text(stringResource(R.string.rules_import)) }, onClick = { menu = false; importer.launch(arrayOf("application/json", "text/plain", "*/*")) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.rules_export)) }, onClick = { menu = false; exporter.launch("smscore-rules.json") })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.title_audit)) }, onClick = { menu = false; nav.navigate(Routes.AUDIT) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.tab_settings)) }, onClick = { menu = false; nav.navigate(Routes.SETTINGS) })
                     }
                 }

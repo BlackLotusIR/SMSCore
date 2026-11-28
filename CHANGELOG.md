@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.8 (versionCode 9), lab build: scheduled send, app lock, statistics
+
+### New
+- **Scheduled send.** In a conversation, tap + and choose Schedule message. You can pick "In 1 hour", "Tonight", "Tomorrow" or any date and time.
+  - The message waits in the conversation with Send now and Cancel. ⋮ > Scheduled messages lists all of them.
+  - Each message is sent once at most. It moves from "pending" to "sending" in one database step, so a crash can never send it twice. A send that was interrupted is marked failed and is not retried automatically.
+  - If the phone was off or locked and a message is more than 6 hours late, it is not sent. It is marked "missed" and you get a notification. Failed messages notify you too.
+  - Exact timing needs "Alarms and reminders" access. The dialog offers a link to allow it. Without it, Android may send a few minutes late.
+  - Text only; pictures can't be scheduled yet.
+- **App lock** (Settings > Privacy). It asks for your fingerprint, face or the phone's screen lock when SMS Core opens and after 30 seconds in the background. Turning it on asks you to authenticate first. It needs a screen lock on the phone.
+- **Statistics** (Messages ⋮), computed on the phone, counts only:
+  - Totals for received, sent and failed messages, and conversations.
+  - The last 30 days, and a 6-month chart.
+  - Hidden, Trash and Scheduled counts.
+  - The Guard rules that matched most, and the most frequent senders in Spam.
+- Database schema 3 (adds the scheduled table; existing data kept). New permission: SCHEDULE_EXACT_ALARM (still no INTERNET).
+- Diagnostics counters: `scheduled_created`, `scheduled_sent`, `scheduled_failed`, `scheduled_missed`, `app_unlocked`.
+
+### Changed (from V0.7 test)
+- **Message box redesigned.** The blank band under the text box is gone; the navigation-bar space was being added twice (this also tightens the bottom of other screens). The text box is now a filled rounded field without an outline. The send button is a round button that turns colored when there is something to send. The + button opens Picture and Schedule message.
+- Backup and restore and Diagnostics are only in Settings > Advanced. Trash is no longer in Settings; it is in Messages ⋮ and Spam ⋮. Activity log is no longer in the Guard menu; it is in Settings > Advanced.
+- Guard templates replaced with the owner's three lists:
+  - High priority (19 phrases) hides matches.
+  - Medium priority (21 phrases) hides matches and notifies you.
+  - Low priority (11 phrases) hides matches and notifies you.
+  - All are added switched off.
+
 ## 0.7 (versionCode 8), lab build: Trash, activity log and V0.6 fixes
 
 ### New

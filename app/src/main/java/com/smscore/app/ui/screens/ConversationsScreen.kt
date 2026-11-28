@@ -120,12 +120,12 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.title_archived) + if (archivedCount > 0) " ($archivedCount)" else "") },
                             onClick = { menu = false; nav.navigate(Routes.ARCHIVED) })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.title_scheduled)) },
+                            onClick = { menu = false; nav.navigate(Routes.SCHEDULED) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.title_trash)) },
                             onClick = { menu = false; nav.navigate(Routes.TRASH) })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.title_backup)) },
-                            onClick = { menu = false; nav.navigate(Routes.BACKUP) })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.title_diagnostics)) },
-                            onClick = { menu = false; nav.navigate(Routes.DIAGNOSTICS) })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.title_stats)) },
+                            onClick = { menu = false; nav.navigate(Routes.STATS) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.tab_settings)) },
                             onClick = { menu = false; nav.navigate(Routes.SETTINGS) })
                     }

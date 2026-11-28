@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- V0.8 scheduled send: exact time only if the user allows "Alarms and reminders". -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
         android:name=".SmsCoreApp"
@@ -55,6 +57,10 @@
         </activity>
 
         <!-- Required for the default SMS app: incoming SMS. -->
+        <receiver
+            android:name=".sms.ScheduledSendReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".sms.SmsDeliverReceiver"
             android:directBootAware="true"

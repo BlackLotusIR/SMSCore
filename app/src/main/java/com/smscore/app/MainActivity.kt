@@ -13,10 +13,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smscore.app.sms.HeadlessSmsSendService
 import com.smscore.app.ui.AppRoot
 import com.smscore.app.ui.LaunchRequest
+import com.smscore.app.ui.components.LockScreen
 import com.smscore.app.ui.theme.SmsCoreTheme
 
 class MainActivity : ComponentActivity() {
     private var launch by mutableStateOf<LaunchRequest?>(null)
+    /** V0.8 app lock: content is not composed at all while locked. */
+    private var locked by mutableStateOf(false)
+    private var stoppedAt = 0L
+    private var prompting = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,12 +29,63 @@ class MainActivity : ComponentActivity() {
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         launch = parse(intent)
+        locked = SmsCoreApp.instance.prefs.current.appLock
         setContent {
             val settings by SmsCoreApp.instance.prefs.settings.collectAsStateWithLifecycle()
             SmsCoreTheme(settings.themeMode, settings.dynamicColor) {
-                AppRoot(launch = launch, onLaunchHandled = { launch = null })
+                if (locked && settings.appLock) LockScreen(onUnlock = { unlock() })
+                else AppRoot(launch = launch, onLaunchHandled = { launch = null })
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Lock again after 30 seconds in the background.
+        if (SmsCoreApp.instance.prefs.current.appLock && stoppedAt > 0 &&
+            android.os.SystemClock.elapsedRealtime() - stoppedAt > LOCK_AFTER_MILLIS) locked = true
+        if (locked) unlock()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        stoppedAt = android.os.SystemClock.elapsedRealtime()
+    }
+
+    private fun unlock() {
+        if (!locked || prompting) return
+        authenticate { ok ->
+            if (ok) { locked = false; SmsCoreApp.instance.health.count("app_unlocked") }
+        }
+    }
+
+    /** Fingerprint, face, or the phone's PIN/pattern/password. */
+    fun authenticate(onResult: (Boolean) -> Unit) {
+        val km = getSystemService(android.app.KeyguardManager::class.java)
+        if (km?.isDeviceSecure != true) { onResult(true); return } // no screen lock: nothing to check against
+        prompting = true
+        val b = android.hardware.biometrics.BiometricPrompt.Builder(this)
+            .setTitle(getString(R.string.lock_title))
+            .setSubtitle(getString(R.string.lock_subtitle))
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            b.setAllowedAuthenticators(
+                android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                    android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+        } else {
+            @Suppress("DEPRECATION") b.setDeviceCredentialAllowed(true)
+        }
+        runCatching {
+            b.build().authenticate(android.os.CancellationSignal(), mainExecutor,
+                object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) {
+                        prompting = false; onResult(true)
+                    }
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                        prompting = false; onResult(false)
+                    }
+                })
+        }.onFailure { prompting = false; onResult(false) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -64,6 +120,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        const val LOCK_AFTER_MILLIS = 30_000L
         const val EXTRA_THREAD_ID = "com.smscore.app.THREAD_ID"
         const val EXTRA_SCREEN = "com.smscore.app.SCREEN"
         const val SCREEN_SPAM = "spam"

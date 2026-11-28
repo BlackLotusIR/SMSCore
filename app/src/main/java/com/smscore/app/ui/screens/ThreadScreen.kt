@@ -1,5 +1,17 @@
 package com.smscore.app.ui.screens
 
+import com.smscore.app.ui.components.ScheduledCard
+import com.smscore.app.ui.components.ScheduleDialog
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Image
+import com.smscore.app.ui.components.cardColor
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextField
+import androidx.compose.material.icons.filled.Add
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -111,6 +123,8 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
     var sending by remember { mutableStateOf(false) }
     var attachments by remember(threadId) { mutableStateOf(listOf<Uri>()) }
     var viewing by remember { mutableStateOf<Uri?>(null) }
+    var scheduling by remember { mutableStateOf(false) }
+    val scheduled by live(emptyList<com.smscore.app.data.AppDatabase.Scheduled>(), threadId) { app.scheduler.forThread(threadId) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) attachments = (attachments + uri).takeLast(MAX_ATTACHMENTS)
     }
@@ -198,6 +212,14 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
                 attachments = attachments,
                 onAttach = { picker.launch("image/*") },
                 onRemoveAttachment = { u -> attachments = attachments - u },
+                onSchedule = {
+                    when {
+                        text.isBlank() -> Toast.makeText(ctx, R.string.schedule_write_first, Toast.LENGTH_LONG).show()
+                        attachments.isNotEmpty() -> Toast.makeText(ctx, R.string.schedule_no_pictures, Toast.LENGTH_LONG).show()
+                        multiSim && sub < 0 -> Toast.makeText(ctx, R.string.err_choose_sim, Toast.LENGTH_LONG).show()
+                        else -> scheduling = true
+                    }
+                },
                 onSend = {
                     when {
                         multiSim && sub < 0 -> Toast.makeText(ctx, R.string.err_choose_sim, Toast.LENGTH_LONG).show()
@@ -213,6 +235,13 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
             reverseLayout = true,
             contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
         ) {
+            items(scheduled.asReversed(), key = { "sch" + it.id }) { item ->
+                ScheduledCard(
+                    item,
+                    onSendNow = { app.appScope.launch { app.scheduler.sendNow(item.id) } },
+                    onCancel = { app.appScope.launch { app.scheduler.cancel(item.id) } },
+                )
+            }
             items(visible.asReversed(), key = { it.key }) { m ->
                 Bubble(
                     m, sim = if (multiSim) sims.firstOrNull { it.subscriptionId == m.subscriptionId } else null,
@@ -306,6 +335,17 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
                 if (r is SendResult.Failed) Toast.makeText(ctx, sendErrorText(ctx, r.error), Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    if (scheduling) ScheduleDialog(onDismiss = { scheduling = false }) { due ->
+        scheduling = false
+        val body = text
+        text = ""
+        app.appScope.launch {
+            app.scheduler.schedule(threadId, addresses, body, sub, due)
+            app.db.setDraft(threadId, null)
+        }
+        Toast.makeText(ctx, ctx.getString(R.string.scheduled_for, fullTime(ctx, due)), Toast.LENGTH_LONG).show()
     }
 
     confirmDeleteMsg?.let { m ->
@@ -435,35 +475,67 @@ private fun Composer(
     text: String, onText: (String) -> Unit, sims: List<SimCard>, sub: Int, onSub: (Int) -> Unit,
     multiSim: Boolean, sending: Boolean, onSend: () -> Unit,
     attachments: List<Uri> = emptyList(), onAttach: () -> Unit = {}, onRemoveAttachment: (Uri) -> Unit = {},
+    onSchedule: () -> Unit = {},
 ) {
     var simMenu by remember { mutableStateOf(false) }
-    Surface(tonalElevation = 2.dp) {
-        Column(Modifier.navigationBarsPadding().imePadding().padding(8.dp)) {
-            if (attachments.isNotEmpty()) Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                attachments.forEach { u ->
-                    Box {
-                        AttachmentThumb(u)
-                        IconButton(onClick = { onRemoveAttachment(u) }, modifier = Modifier.size(28.dp).align(Alignment.TopEnd)) {
-                            Icon(Icons.Default.Close, stringResource(R.string.action_remove), tint = MaterialTheme.colorScheme.error)
-                        }
+    var plusMenu by remember { mutableStateOf(false) }
+    // Samsung-like composer: no tinted bar, a filled rounded field, round send button.
+    // Only the system bars / keyboard insets are added here (no extra blank band).
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding().imePadding().padding(start = 6.dp, end = 8.dp, top = 6.dp, bottom = 8.dp)
+    ) {
+        if (attachments.isNotEmpty()) Row(Modifier.padding(start = 8.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            attachments.forEach { u ->
+                Box {
+                    AttachmentThumb(u)
+                    IconButton(onClick = { onRemoveAttachment(u) }, modifier = Modifier.size(28.dp).align(Alignment.TopEnd)) {
+                        Icon(Icons.Default.Close, stringResource(R.string.action_remove), tint = MaterialTheme.colorScheme.error)
                     }
                 }
-                Text(stringResource(R.string.mms_will_send), style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterVertically))
             }
-            Row(verticalAlignment = Alignment.Bottom) {
-                IconButton(onClick = onAttach, modifier = Modifier.size(52.dp)) {
-                    Icon(Icons.Default.AttachFile, stringResource(R.string.action_attach))
+            Text(stringResource(R.string.mms_will_send), style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterVertically))
+        }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Box {
+                IconButton(onClick = { plusMenu = true }, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Default.Add, stringResource(R.string.action_more_options), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(28.dp))
                 }
-                if (multiSim) {
-                    Column {
+                DropdownMenu(plusMenu, { plusMenu = false }) {
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Outlined.Image, null) },
+                        text = { Text(stringResource(R.string.action_attach_picture)) },
+                        onClick = { plusMenu = false; onAttach() },
+                    )
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Outlined.Schedule, null) },
+                        text = { Text(stringResource(R.string.action_schedule)) },
+                        onClick = { plusMenu = false; onSchedule() },
+                    )
+                }
+            }
+            Surface(
+                color = cardColor, shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            ) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    TextField(
+                        value = text, onValueChange = onText,
+                        placeholder = { Text(stringResource(R.string.compose_hint), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp, max = 180.dp),
+                        textStyle = MaterialTheme.typography.bodyLarge,
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                            disabledContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent,
+                        ),
+                    )
+                    if (multiSim) Box {
                         val current = sims.firstOrNull { it.subscriptionId == sub }
-                        TextButton(onClick = { simMenu = true }, modifier = Modifier.heightIn(min = 52.dp)) {
-                            if (current != null) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                SimBadge(current, height = 22.dp)
-                                Text(current.label, style = MaterialTheme.typography.labelSmall, maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 64.dp))
-                            } else Text(stringResource(R.string.sim_choose))
+                        TextButton(onClick = { simMenu = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            if (current != null) SimBadge(current, height = 22.dp) else Text(stringResource(R.string.sim_choose))
                         }
                         DropdownMenu(simMenu, { simMenu = false }) {
                             sims.forEach { s ->
@@ -476,26 +548,28 @@ private fun Composer(
                         }
                     }
                 }
-                OutlinedTextField(
-                    value = text, onValueChange = onText,
-                    placeholder = { Text(stringResource(R.string.compose_hint)) },
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp, max = 180.dp),
-                    shape = RoundedCornerShape(24.dp),
-                )
-                Spacer(Modifier.size(8.dp))
-                FilledIconButton(onClick = onSend, enabled = (text.isNotBlank() || attachments.isNotEmpty()) && !sending, modifier = Modifier.size(52.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.action_send))
-                }
             }
-            if (text.isNotEmpty()) {
-                // [message count, code units used, remaining in current part, code unit size]
-                val len = remember(text) { runCatching { SmsMessage.calculateLength(text, false) }.getOrNull() }
-                if (len != null) Text(
-                    stringResource(R.string.compose_counter, len[2], len[0]),
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, top = 2.dp),
-                )
+            Spacer(Modifier.size(6.dp))
+            val canSend = (text.isNotBlank() || attachments.isNotEmpty()) && !sending
+            Box(
+                Modifier.size(48.dp).clip(CircleShape)
+                    .background(if (canSend) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable(enabled = canSend, onClick = onSend),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.action_send),
+                    tint = if (canSend) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp))
             }
+        }
+        if (text.isNotEmpty()) {
+            // [message count, code units used, remaining in current part, code unit size]
+            val len = remember(text) { runCatching { SmsMessage.calculateLength(text, false) }.getOrNull() }
+            if (len != null) Text(
+                stringResource(R.string.compose_counter, len[2], len[0]),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 60.dp, top = 2.dp),
+            )
         }
     }
 }

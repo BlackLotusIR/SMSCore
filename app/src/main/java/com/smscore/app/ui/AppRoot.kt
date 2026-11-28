@@ -10,7 +10,7 @@ import androidx.compose.material.icons.filled.Report
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.outlined.Report
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.smscore.app.ui.components.PillNavBar
@@ -44,6 +44,8 @@ import com.smscore.app.ui.screens.SimulationScreen
 import com.smscore.app.ui.screens.SpamScreen
 import com.smscore.app.ui.screens.ThreadScreen
 import com.smscore.app.ui.screens.TrashScreen
+import com.smscore.app.ui.screens.ScheduledScreen
+import com.smscore.app.ui.screens.StatsScreen
 import com.smscore.app.ui.screens.AuditScreen
 
 sealed class LaunchRequest {
@@ -61,6 +63,8 @@ object Routes {
     const val DIAGNOSTICS = "diagnostics"
     const val BACKUP = "backup"
     const val TRASH = "trash"
+    const val SCHEDULED = "scheduled"
+    const val STATS = "stats"
     const val AUDIT = "audit"
     const val SEARCH = "search"
     const val SIMULATE = "simulate"
@@ -97,8 +101,9 @@ fun AppRoot(launch: LaunchRequest?, onLaunchHandled: () -> Unit) {
     }
 
     val pillTabs = tabs.map { PillTab(it.route, stringResource(it.label), it.icon, it.selectedIcon, if (it.route == Routes.SPAM) spamCount else 0) }
-    Scaffold { padding ->
-      Box(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
+    // No outer padding: each screen handles system bar insets itself. Padding here as well
+    // doubled the navigation-bar gap under the message composer (V0.7 report).
+    Box(Modifier.fillMaxSize()) {
         NavHost(nav, startDestination = Routes.MESSAGES, modifier = Modifier.fillMaxSize()) {
             composable(Routes.MESSAGES) { ConversationsScreen(nav, archived = false) }
             composable(Routes.ARCHIVED) { ConversationsScreen(nav, archived = true) }
@@ -108,6 +113,8 @@ fun AppRoot(launch: LaunchRequest?, onLaunchHandled: () -> Unit) {
             composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(nav) }
             composable(Routes.BACKUP) { BackupScreen(nav) }
             composable(Routes.TRASH) { TrashScreen(nav) }
+            composable(Routes.SCHEDULED) { ScheduledScreen(nav) }
+            composable(Routes.STATS) { StatsScreen(nav) }
             composable(Routes.AUDIT) { AuditScreen(nav) }
             composable(Routes.SEARCH) { SearchScreen(nav) }
             composable(Routes.SIMULATE) { SimulationScreen(nav) }
@@ -130,9 +137,8 @@ fun AppRoot(launch: LaunchRequest?, onLaunchHandled: () -> Unit) {
         }
         if (tabs.any { it.route == route }) PillNavBar(
             pillTabs, selected = route.orEmpty(), onSelect = { nav.switchTab(it) },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 14.dp),
         )
-      }
     }
 }
 

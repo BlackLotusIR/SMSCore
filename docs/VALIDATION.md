@@ -1,4 +1,4 @@
-# Validation report, V0.7
+# Validation report, V0.8
 
 | Item | Result | Evidence |
 |---|---|---|
@@ -6,8 +6,8 @@
 | Backup format unit tests (`./gradlew :backup:test`) | **Passed locally**: 15 tests, 0 failures (round trip incl. Persian, emoji and 20,000-char text, 5,000 messages; wrong password; flipped bytes across header and ciphertext; truncation; non-backup file; newer format; short password; restore planning with identical messages and repeated restore) | Kotlin 2.1.0, JDK 21; also run in CI |
 | MMS PDU unit tests (`./gradlew :mms:test`) | **Passed locally**: 8 tests, 0 failures (notification-ind built byte-by-byte from the spec; send-conf; send-req round trip with Persian text, subject and emoji; retrieve-conf with unknown headers; notify-resp; 200 KB part; truncated input) | Also run in CI |
 | Kotlin type-check of all app code against the Android 15 API (API 35) | **Passed** | Same JVM harness as V0.2 (Compose desktop 1.7.3 plus stubs). Not an Android build. |
-| Android Gradle build (`:app:assembleDebug`, AGP 8.7.3) | **Passed** for V0.7 (commit 538d55c): unit tests passed, APK built and signed with the stable test key. `SMSCore_V0.7-debug.apk` SHA-256 `ca7501bb23131a87c283afbb84417ffd35992c111d8076d26b451ed26a744791` (run 46125079624). Previous: V0.6 (commit d81d360): unit tests passed, APK built and signed with the stable test key. `SMSCore_V0.6-debug.apk` SHA-256 `72410e43799247eda522f70c38570bc879ef85750467d308909fea14254976db` | GitHub Actions run 46072829403 |
-| Real-device tests | V0.3/V0.3.1: Samsung SM-S918B, Android 17, two SIMs. 20 received, 20 saved, 0 receive errors; 2 locked reboots with 0 SMS delivered while locked (Android held them until unlock); owner reported "all is ok" after V0.3.1, including SIM 2. V0.2: first test on Samsung SM-S918B, Android 17 (API 37), one SIM. 4 received, 4 saved, 0 errors, 1 send confirmed, Guard hide and restore worked. V0.4: owner's report shows 1 verified backup and 7 SMS restored with 0 failures. V0.5: owner could not test MMS (MMS not active on the SIM); picture send ended as "failed". V0.6: owner's report shows 41 received, 41 saved, 0 receive errors, 3 Spam deletes, 3 restores; Pin/Archive found broken (fixed in V0.7). **V0.7 not yet device-tested.** | Owner's sanitized Diagnostics report |
+| Android Gradle build (`:app:assembleDebug`, AGP 8.7.3) | See the GitHub Actions run for the V0.8 commit. Previous: **passed** for V0.7 (commit 538d55c): unit tests passed, APK built and signed with the stable test key. `SMSCore_V0.7-debug.apk` SHA-256 `ca7501bb23131a87c283afbb84417ffd35992c111d8076d26b451ed26a744791` (run 46125079624). Previous: V0.6 (commit d81d360): unit tests passed, APK built and signed with the stable test key. `SMSCore_V0.6-debug.apk` SHA-256 `72410e43799247eda522f70c38570bc879ef85750467d308909fea14254976db` | GitHub Actions run 46072829403 |
+| Real-device tests | V0.3/V0.3.1: Samsung SM-S918B, Android 17, two SIMs. 20 received, 20 saved, 0 receive errors; 2 locked reboots with 0 SMS delivered while locked (Android held them until unlock); owner reported "all is ok" after V0.3.1, including SIM 2. V0.2: first test on Samsung SM-S918B, Android 17 (API 37), one SIM. 4 received, 4 saved, 0 errors, 1 send confirmed, Guard hide and restore worked. V0.4: owner's report shows 1 verified backup and 7 SMS restored with 0 failures. V0.5: owner could not test MMS (MMS not active on the SIM); picture send ended as "failed". V0.6: owner's report shows 41 received, 41 saved, 0 receive errors, 3 Spam deletes, 3 restores; Pin/Archive found broken (fixed in V0.7). V0.7: owner's report shows Trash used (1 trashed, 1 restored, 0 failures); composer gap and menus reported (changed in V0.8). **V0.8 not yet device-tested.** | Owner's sanitized Diagnostics report |
 
 ## V0.3 items that need a device
 
@@ -64,3 +64,15 @@ Not tested at all: dual-SIM, multipart delivery, provider failures injected arou
 | Empty Trash | Trash > ⋮ > Empty Trash > Delete permanently | Trash empty; `trash_purged` increases |
 | Templates | Guard > ⋮ > Templates | Two Persian keyword templates; add one, preview with Simulation, then enable |
 | Update | Install over V0.6 | Rules, Spam and settings kept (database upgraded to schema 2) |
+
+## V0.8 items that need a device
+
+| Test | How | Expected |
+|---|---|---|
+| Message box | Open a conversation | No empty band under the box; with the keyboard open the box sits right above it |
+| Schedule | + > Schedule message > In 1 hour (or pick a time 3 minutes ahead) | Card "Scheduled for …" in the conversation; sent at that time; `scheduled_sent` = 1 |
+| Cancel / Send now | Schedule, then Cancel; schedule again, then Send now | Cancel removes it; Send now sends once |
+| Reboot | Schedule 5 minutes ahead, reboot, unlock before it is due | Still sent on time |
+| Missed | Schedule, turn the phone off for longer than 6 hours past the time | Marked "Not sent"; notification; not sent automatically |
+| App lock | Settings > Privacy > App lock; leave the app for 1 minute | Asks for fingerprint/face/PIN; cancel keeps it locked |
+| Statistics | Messages ⋮ > Statistics | Numbers match roughly what you expect |

@@ -32,6 +32,8 @@ data class AppSettings(
     val autoDownloadMms: Boolean = true,
     /** Several recipients: one group MMS instead of separate SMS. */
     val groupMms: Boolean = false,
+    /** V0.8: ask for fingerprint, face or screen lock when opening SMS Core. */
+    val appLock: Boolean = false,
 )
 
 class Prefs(context: Context) {
@@ -55,6 +57,7 @@ class Prefs(context: Context) {
         labWarningAccepted = sp.getBoolean("lab_warning", false),
         autoDownloadMms = sp.getBoolean("mms_auto_download", true),
         groupMms = sp.getBoolean("group_mms", false),
+        appLock = sp.getBoolean("app_lock", false),
     )
 
     @Synchronized
@@ -73,6 +76,7 @@ class Prefs(context: Context) {
             .putBoolean("lab_warning", s.labWarningAccepted)
             .putBoolean("mms_auto_download", s.autoDownloadMms)
             .putBoolean("group_mms", s.groupMms)
+            .putBoolean("app_lock", s.appLock)
             .apply()
         _settings.value = s
     }

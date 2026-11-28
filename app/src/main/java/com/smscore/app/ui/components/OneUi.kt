@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.derivedStateOf
@@ -151,7 +153,7 @@ fun CountBadge(count: Int, modifier: Modifier = Modifier) {
 fun RoundFab(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick, shape = CircleShape, color = cardColor, shadowElevation = 6.dp, tonalElevation = 0.dp,
-        modifier = modifier.size(64.dp),
+        modifier = modifier.navigationBarsPadding().size(64.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(icon, description, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(30.dp))
@@ -231,7 +233,7 @@ fun LargeTitleList(
             }
         }
         content()
-        item(key = "__bottom") { Spacer(Modifier.height(bottomSpace)) }
+        item(key = "__bottom") { Spacer(Modifier.navigationBarsPadding().height(bottomSpace)) }
     }
 }
 
@@ -264,4 +266,19 @@ fun CardLabel(text: String) {
         text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 18.dp, bottom = 2.dp),
     )
+}
+
+/** Shown instead of the app while it is locked. */
+@Composable
+fun LockScreen(onUnlock: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(32.dp),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(androidx.compose.material.icons.Icons.Filled.Lock, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.lock_title), fontSize = 28.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp))
+        Text(stringResource(R.string.lock_subtitle), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+        androidx.compose.material3.Button(onClick = onUnlock, modifier = Modifier.padding(top = 24.dp)) { Text(stringResource(R.string.lock_unlock)) }
+    }
 }

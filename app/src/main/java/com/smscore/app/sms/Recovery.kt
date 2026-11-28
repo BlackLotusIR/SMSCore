@@ -51,6 +51,8 @@ class Recovery(
         runCatching { reconcile() }
         runCatching { filterLockedSaves() }
         runCatching { (context.applicationContext as com.smscore.app.SmsCoreApp).mms.downloadPending() }
+        // Alarms do not survive a reboot; this also sends what came due while the phone was locked.
+        runCatching { (context.applicationContext as com.smscore.app.SmsCoreApp).scheduler.runDue() }
     }
 
     /** Pending records in both journals (the Direct Boot one is normally empty once unlocked). */

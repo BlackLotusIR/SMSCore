@@ -175,6 +175,11 @@ class Notifications(
         context.getString(R.string.notif_send_failed_text), openApp(threadId)
     )
 
+    fun showScheduledProblem(threadId: Long) = simple(
+        ID_SCHEDULED, CH_ALERTS, context.getString(R.string.notif_scheduled_title),
+        context.getString(R.string.notif_scheduled_text), openApp(threadId)
+    )
+
     fun showMmsUnsupported() = simple(
         ID_MMS, CH_ALERTS, context.getString(R.string.notif_mms_title), context.getString(R.string.notif_mms_text),
         openApp(screen = MainActivity.SCREEN_DIAGNOSTICS)
@@ -225,5 +230,6 @@ class Notifications(
         const val ID_SEND_FAILED = 9003
         const val ID_QUICK = 9004
         const val ID_RECOVERED = 9005
+        const val ID_SCHEDULED = 9007
     }
 }

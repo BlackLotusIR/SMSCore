@@ -39,6 +39,7 @@ class SmsCoreApp : Application() {
     lateinit var contacts: ContactsRepository private set
     lateinit var sms: SmsRepository private set
     lateinit var guard: GuardRepository private set
+    lateinit var scheduler: com.smscore.app.sms.ScheduledSender private set
     lateinit var trash: com.smscore.app.data.TrashRepository private set
     lateinit var sender: SmsSender private set
     lateinit var notifications: Notifications private set
@@ -90,6 +91,7 @@ class SmsCoreApp : Application() {
             sender = SmsSender(this, sms, db, prefs, health)
             journal = RecoveryJournal(java.io.File(filesDir, "recovery"))
             backup = BackupRepository(this, db, prefs, sms, health)
+            scheduler = com.smscore.app.sms.ScheduledSender(this, db, health)
             mms = com.smscore.app.mms.MmsManager(this, health, notifications) { prefs.current.autoDownloadMms }
             recovery = Recovery(this, journal, lockedJournal, sms, guard, health, notifications, prefs, db)
             ready = true

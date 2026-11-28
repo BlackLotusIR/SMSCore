@@ -171,30 +171,31 @@ class GuardRepository(
 
     /** Suggested starting rules (from the spec's examples). Added disabled so the user reviews them first. */
     /**
-     * Templates, from the owner's keyword lists. Added switched off so they can be
-     * previewed first. Matching ignores Persian/Latin digit and ZWNJ differences.
-     * Contacts and one-time codes stay protected by the global settings.
+     * Templates, from the owner's keyword lists (high, medium, low likelihood). Added switched
+     * off so they can be previewed first. Matching ignores Persian/Latin digit and ZWNJ
+     * differences. Contacts and one-time codes stay protected by the global settings.
      */
     fun templates(): List<Rule> = listOf(
         Rule(
-            name = "Promotional keywords (high likelihood)", enabled = false, action = GuardAction.QUARANTINE,
+            name = "High priority: likely spam", enabled = false, action = GuardAction.QUARANTINE,
             combine = com.smscore.guard.Combine.ANY,
             conditions = HIGH_PROMO.map { Condition(value = it) },
         ),
         Rule(
-            name = "Promotional keywords (medium likelihood)", enabled = false, action = GuardAction.QUARANTINE_NOTIFY,
+            name = "Medium priority: possible spam", enabled = false, action = GuardAction.QUARANTINE_NOTIFY,
             combine = com.smscore.guard.Combine.ANY,
             // "OFF" as a whole word only, so "office" does not match.
             conditions = MEDIUM_PROMO.map { Condition(op = if (it == "OFF") Operator.WHOLE_WORD else Operator.CONTAINS, value = it) },
+        ),
+        Rule(
+            name = "Low priority: less likely spam", enabled = false, action = GuardAction.QUARANTINE_NOTIFY,
+            combine = com.smscore.guard.Combine.ANY,
+            conditions = LOW_PROMO.map { Condition(value = it) },
         ),
     )
 
     companion object {
         val HIGH_PROMO = listOf(
-            "لغو11",
-            "لغو 11",
-            "لغو۱۱",
-            "لغو ۱۱",
             "بلک فرایدی",
             "بلکفرایدی",
             "کد تخفیف",
@@ -207,45 +208,47 @@ class GuardRepository(
             "خرید با تخفیف",
             "فرصت خرید اقتصادی",
             "کف خرید",
-            "حداقل خرید",
             "حداقل سبد",
-            "اعتبار هدیه",
             "اعتبار خرید آنی",
             "مشاوره ارسال عدد",
             "برنده شدن جایزه",
             "امتیاز برای جایزه",
             "درصد تخفیف",
-            "اولین خرید",
+            "وارد سایت شو",
         )
         val MEDIUM_PROMO = listOf(
             "تخفیف",
             "حراج",
             "OFF",
+            "حداقل خرید",
+            "اعتبار هدیه",
+            "اولین خرید",
             "ارسال رایگان",
             "اینترنت رایگان",
             "فقط امروز",
             "فقط تا امشب",
-            "تا امشب",
             "تا پایان امشب",
-            "تا شب",
-            "همین حالا",
             "از دست نده",
             "از دست ندی",
-            "وارد سایت شو",
             "روی لینک زیر بزن",
             "فرصت خرید",
-            "خرید حضوری",
-            "خرید آنلاین",
             "خرید بالای",
-            "سبد خرید",
             "قسطه",
             "اعتبار خرید",
-            "فعالسازی اعتبار",
-            "فعالسازی کیف پول",
             "جایزه",
-            "هدیه",
             "منتظرته",
             "شانست",
+        )
+        val LOW_PROMO = listOf(
+            "تا امشب",
+            "تا شب",
+            "همین حالا",
+            "خرید حضوری",
+            "خرید آنلاین",
+            "سبد خرید",
+            "فعالسازی اعتبار",
+            "فعالسازی کیف پول",
+            "هدیه",
             "آغاز شد",
             "شروع شد",
         )

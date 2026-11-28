@@ -91,6 +91,19 @@ fun SettingsScreen(nav: NavController) {
             }
         }
         item {
+            CardLabel(stringResource(R.string.settings_privacy))
+            CardGroup {
+                ToggleRow(stringResource(R.string.settings_app_lock), stringResource(R.string.settings_app_lock_desc), s.appLock) { on ->
+                    if (!on) app.prefs.update { it.copy(appLock = false) }
+                    else {
+                        val km = ctx.getSystemService(android.app.KeyguardManager::class.java)
+                        if (km?.isDeviceSecure != true) android.widget.Toast.makeText(ctx, R.string.settings_app_lock_no_screen_lock, android.widget.Toast.LENGTH_LONG).show()
+                        else (ctx as? com.smscore.app.MainActivity)?.authenticate { ok -> if (ok) app.prefs.update { it.copy(appLock = true) } }
+                    }
+                }
+            }
+        }
+        item {
             CardLabel(stringResource(R.string.settings_notifications))
             CardGroup {
                 Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -139,7 +152,6 @@ fun SettingsScreen(nav: NavController) {
             CardLabel(stringResource(R.string.settings_advanced))
             CardGroup {
                 SettingLink(stringResource(R.string.title_backup)) { nav.navigate(Routes.BACKUP) }
-                SettingLink(stringResource(R.string.title_trash)) { nav.navigate(Routes.TRASH) }
                 SettingLink(stringResource(R.string.title_audit)) { nav.navigate(Routes.AUDIT) }
                 SettingLink(stringResource(R.string.title_diagnostics)) { nav.navigate(Routes.DIAGNOSTICS) }
             }
