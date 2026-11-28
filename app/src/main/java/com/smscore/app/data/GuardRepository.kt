@@ -171,8 +171,8 @@ class GuardRepository(
 
     /** Suggested starting rules (from the spec's examples). Added disabled so the user reviews them first. */
     /**
-     * Templates, from the owner's keyword lists (high, medium, low likelihood). Added switched
-     * off so they can be previewed first. Matching ignores Persian/Latin digit and ZWNJ
+     * Templates, from the owner's keyword lists (high, medium, low likelihood). All hide matches
+     * silently in Spam (owner's choice). Added switched off so they can be previewed first. Matching ignores Persian/Latin digit and ZWNJ
      * differences. Contacts and one-time codes stay protected by the global settings.
      */
     fun templates(): List<Rule> = listOf(
@@ -182,17 +182,27 @@ class GuardRepository(
             conditions = HIGH_PROMO.map { Condition(value = it) },
         ),
         Rule(
-            name = "Medium priority: possible spam", enabled = false, action = GuardAction.QUARANTINE_NOTIFY,
+            name = "Medium priority: possible spam", enabled = false, action = GuardAction.QUARANTINE,
             combine = com.smscore.guard.Combine.ANY,
             // "OFF" as a whole word only, so "office" does not match.
             conditions = MEDIUM_PROMO.map { Condition(op = if (it == "OFF") Operator.WHOLE_WORD else Operator.CONTAINS, value = it) },
         ),
         Rule(
-            name = "Low priority: less likely spam", enabled = false, action = GuardAction.QUARANTINE_NOTIFY,
+            name = "Low priority: less likely spam", enabled = false, action = GuardAction.QUARANTINE,
             combine = com.smscore.guard.Combine.ANY,
             conditions = LOW_PROMO.map { Condition(value = it) },
         ),
     )
+
+    /**
+     * One-time V0.8.1 change: rules added from the earlier medium/low templates notified on
+     * every hidden message. The owner asked for all priorities to be silent.
+     */
+    fun makeTemplateRulesSilent() {
+        val names = setOf("Medium priority: possible spam", "Low priority: less likely spam", "Promotional keywords (medium likelihood)")
+        db.rules().filter { it.name in names && it.action == GuardAction.QUARANTINE_NOTIFY }
+            .forEach { db.upsertRule(it.copy(action = GuardAction.QUARANTINE)) }
+    }
 
     companion object {
         val HIGH_PROMO = listOf(

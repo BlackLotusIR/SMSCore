@@ -3,6 +3,9 @@ package com.smscore.app.ui.components
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,12 +97,13 @@ fun ActionRow(chips: @Composable RowScope.() -> Unit = {}, actions: @Composable 
 }
 
 /** Rounded grey "pill" filter chip. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun PillChip(text: String, selected: Boolean, onClick: () -> Unit) {
+fun PillChip(text: String, selected: Boolean, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     Box(
         Modifier.clip(CircleShape)
             .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
     ) {
         Text(text, style = MaterialTheme.typography.titleSmall,
@@ -223,7 +227,7 @@ fun LargeTitleList(
             ) {
                 if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) }
                 Row(
-                    Modifier.weight(1f).padding(start = if (onBack != null) 0.dp else 16.dp),
+                    Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = if (onBack != null) 0.dp else 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (collapsed) Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

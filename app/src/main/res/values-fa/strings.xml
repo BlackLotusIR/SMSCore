@@ -424,6 +424,14 @@
     <string name="settings_app_lock">قفل برنامه</string>
     <string name="settings_app_lock_desc">هنگام باز کردن SMS Core و پس از ۳۰ ثانیه در پس‌زمینه، اثر انگشت، چهره یا قفل صفحه خواسته می‌شود. اعلان‌ها از تنظیم پیش‌نمایش پایین پیروی می‌کنند.</string>
     <string name="settings_app_lock_no_screen_lock">ابتدا برای گوشی قفل صفحه تعیین کنید.</string>
+    <string name="settings_app_lock_failed">تأیید انجام نشد. قفل برنامه روشن نشد.</string>
+    <string name="category_new">دسته جدید</string>
+    <string name="category_rename">تغییر نام</string>
+    <string name="category_name">نام دسته</string>
+    <string name="category_delete">حذف دسته</string>
+    <string name="category_delete_note">با حذف دسته، گفتگوهای آن حذف نمی‌شوند و فقط بدون دسته می‌مانند.</string>
+    <string name="category_move">انتقال به دسته</string>
+    <string name="category_none">بدون دسته</string>
     <plurals name="confirm_send_group">
         <item quantity="one">این یک پیامک جداگانه برای %d گیرنده می‌فرستد.</item>
         <item quantity="other">این برای هر یک از %d گیرنده یک پیامک جداگانه می‌فرستد. پاسخ‌ها در گفتگوهای جداگانه می‌آیند. این MMS گروهی نیست.</item>

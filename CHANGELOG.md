@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.1 (versionCode 10), lab build: categories and V0.8 fixes
+
+### New
+- **Categories.** On Messages, tap the "+" chip to create a category; it appears as a chip next to All and Unread. Select conversations, then ⋮ > Move to category. Long-press a category chip to rename or delete it. Deleting a category keeps its conversations. A conversation has at most one category. Categories are included in backups (matched by name on restore).
+- Database schema 4 (adds categories; existing data kept).
+
+### Fixed (from V0.8 test)
+- **App lock did not turn on.** The required USE_BIOMETRIC permission was missing, so the fingerprint/PIN prompt was refused silently. Added, and a message now appears if verification fails.
+- **Diagnostics blank space.** A long "last error" value squeezed its label to zero width, and the label wrapped one letter per line. Labels and values now share the row.
+- **All Guard templates hide silently** (High, Medium and Low priority), as requested. Rules already added from the Medium/Low templates are switched to silent once on update.
+
 ## 0.8 (versionCode 9), lab build: scheduled send, app lock, statistics
 
 ### New

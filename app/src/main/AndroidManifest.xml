@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- V0.8 scheduled send: exact time only if the user allows "Alarms and reminders". -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- V0.8.1: required by BiometricPrompt for the app lock (missing in V0.8, so the lock never turned on). -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <application
         android:name=".SmsCoreApp"

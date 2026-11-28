@@ -216,8 +216,11 @@ fun DiagnosticsScreen(nav: NavController) {
 
 @Composable
 private fun Line(label: String, value: String) {
+    // Both sides are weighted: a long value (e.g. the last error) used to squeeze the label to
+    // zero width, which then wrapped one letter per line and left a tall blank area (V0.8 report).
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp)) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, Modifier.weight(1f, fill = false).padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
 }

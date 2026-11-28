@@ -98,7 +98,10 @@ fun SettingsScreen(nav: NavController) {
                     else {
                         val km = ctx.getSystemService(android.app.KeyguardManager::class.java)
                         if (km?.isDeviceSecure != true) android.widget.Toast.makeText(ctx, R.string.settings_app_lock_no_screen_lock, android.widget.Toast.LENGTH_LONG).show()
-                        else (ctx as? com.smscore.app.MainActivity)?.authenticate { ok -> if (ok) app.prefs.update { it.copy(appLock = true) } }
+                        else (ctx as? com.smscore.app.MainActivity)?.authenticate { ok ->
+                            if (ok) app.prefs.update { it.copy(appLock = true) }
+                            else android.widget.Toast.makeText(ctx, R.string.settings_app_lock_failed, android.widget.Toast.LENGTH_LONG).show()
+                        }
                     }
                 }
             }

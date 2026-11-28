@@ -23,6 +23,8 @@ data class Conversation(
     val muted: Boolean = false,
     val hasDraft: Boolean = false,
     val lastSubscriptionId: Int = -1,
+    /** User category id, 0 = none. */
+    val category: Long = 0,
 ) {
     val title: String
         get() = recipients.joinToString(", ") { it.displayName }.ifEmpty { "Unknown" }

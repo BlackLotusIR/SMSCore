@@ -425,6 +425,14 @@ Rules added: %4$d</string>
     <string name="settings_app_lock">App lock</string>
     <string name="settings_app_lock_desc">Ask for fingerprint, face or screen lock when opening SMS Core, and after 30 seconds in the background. Notifications follow the lock-screen preview setting below.</string>
     <string name="settings_app_lock_no_screen_lock">Set a screen lock on the phone first.</string>
+    <string name="settings_app_lock_failed">Could not verify. App lock was not turned on.</string>
+    <string name="category_new">New category</string>
+    <string name="category_rename">Rename</string>
+    <string name="category_name">Category name</string>
+    <string name="category_delete">Delete category</string>
+    <string name="category_delete_note">Deleting a category keeps its conversations; they just no longer have a category.</string>
+    <string name="category_move">Move to category</string>
+    <string name="category_none">No category</string>
     <plurals name="confirm_send_group">
         <item quantity="one">This sends a separate SMS to %d recipient.</item>
         <item quantity="other">This sends a separate SMS to each of %d recipients. Replies arrive in separate conversations. This is not a group MMS.</item>

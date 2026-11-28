@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.MarkChatRead
 import androidx.compose.material.icons.outlined.MarkChatUnread
@@ -59,6 +60,9 @@ import com.smscore.app.data.Conversation
 import com.smscore.app.ui.Routes
 import com.smscore.app.ui.components.Avatar
 import com.smscore.app.ui.components.CardItem
+import com.smscore.app.ui.components.CategoryManageDialog
+import com.smscore.app.ui.components.CategoryNameDialog
+import com.smscore.app.ui.components.MoveToCategoryDialog
 import com.smscore.app.ui.components.CountBadge
 import com.smscore.app.ui.components.LargeTitleList
 import com.smscore.app.ui.components.PillChip
@@ -92,8 +96,19 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
     // Capture the selection now: the block runs later, after the selection is cleared.
     fun io(block: (Set<Long>) -> Unit) { val ids = selected; scope.launch(Dispatchers.IO) { block(ids) }; selected = emptySet() }
 
-    var filterUnread by remember { mutableStateOf(false) }
-    val shown = if (filterUnread) list.filter { it.unreadCount > 0 } else list
+    // -1 = all, -2 = unread, > 0 = a category id
+    var filter by remember { mutableStateOf(-1L) }
+    val categories by live(emptyList<com.smscore.app.data.AppDatabase.Category>()) { app.db.categories() }
+    if (filter > 0 && categories.none { it.id == filter }) filter = -1L
+    var newCategoryFor by remember { mutableStateOf<Set<Long>?>(null) } // threads to put in the new category
+    var managing by remember { mutableStateOf<com.smscore.app.data.AppDatabase.Category?>(null) }
+    var renaming by remember { mutableStateOf<com.smscore.app.data.AppDatabase.Category?>(null) }
+    var moving by remember { mutableStateOf<Set<Long>?>(null) }
+    val shown = when {
+        filter == -2L -> list.filter { it.unreadCount > 0 }
+        filter > 0 -> list.filter { it.category == filter }
+        else -> list
+    }
     val title = when {
         selecting -> pluralStringResource(R.plurals.n_selected, selected.size, selected.size)
         archived -> stringResource(R.string.title_archived)
@@ -109,8 +124,12 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
             bottomSpace = if (archived) 24.dp else PillNavClearance + 72.dp,
             chips = {
                 if (!archived) {
-                    PillChip(stringResource(R.string.filter_all), !filterUnread) { filterUnread = false }
-                    PillChip(stringResource(R.string.filter_unread), filterUnread) { filterUnread = true }
+                    PillChip(stringResource(R.string.filter_all), filter == -1L) { filter = -1L }
+                    PillChip(stringResource(R.string.filter_unread), filter == -2L) { filter = -2L }
+                    categories.forEach { c ->
+                        PillChip(c.name, filter == c.id, onLongClick = { managing = c }) { filter = c.id }
+                    }
+                    PillChip("+", false) { newCategoryFor = emptySet() }
                 }
             },
             actions = {
@@ -164,6 +183,11 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
                                 text = { Text(stringResource(if (allMuted) R.string.action_unmute else R.string.action_mute)) },
                                 leadingIcon = { Icon(Icons.Outlined.NotificationsOff, null) },
                                 onClick = { menu = false; io { app.db.setMuted(it, !allMuted) } },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.category_move)) },
+                                leadingIcon = { Icon(Icons.Outlined.Category, null) },
+                                onClick = { menu = false; moving = selected },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_block)) },
@@ -228,6 +252,36 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
             dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
+    moving?.let { ids ->
+        val current = list.filter { it.threadId in ids }.map { it.category }.distinct().singleOrNull()
+        MoveToCategoryDialog(categories, current, onDismiss = { moving = null }) { id ->
+            moving = null
+            if (id == -1L) newCategoryFor = ids
+            else { selected = emptySet(); scope.launch(Dispatchers.IO) { app.db.setCategory(ids, id) } }
+        }
+    }
+    newCategoryFor?.let { ids ->
+        CategoryNameDialog(onDismiss = { newCategoryFor = null }) { name ->
+            newCategoryFor = null
+            selected = emptySet()
+            scope.launch(Dispatchers.IO) {
+                val id = app.db.categories().firstOrNull { it.name == name }?.id ?: app.db.addCategory(name)
+                if (ids.isNotEmpty()) app.db.setCategory(ids, id)
+            }
+        }
+    }
+    managing?.let { c ->
+        CategoryManageDialog(c, onDismiss = { managing = null },
+            onRename = { managing = null; renaming = c },
+            onDelete = { managing = null; scope.launch(Dispatchers.IO) { app.db.deleteCategory(c.id) } })
+    }
+    renaming?.let { c ->
+        CategoryNameDialog(initial = c.name, onDismiss = { renaming = null }) { name ->
+            renaming = null
+            scope.launch(Dispatchers.IO) { app.db.renameCategory(c.id, name) }
+        }
+    }
+
     if (confirmBlock) {
         AlertDialog(
             onDismissRequest = { confirmBlock = false },

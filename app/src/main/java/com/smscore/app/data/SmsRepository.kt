@@ -96,6 +96,7 @@ class SmsRepository(
                     archived = f?.archived == true,
                     muted = f?.muted == true,
                     hasDraft = !f?.draft.isNullOrBlank(),
+                    category = f?.category ?: 0,
                 )
             }
         }

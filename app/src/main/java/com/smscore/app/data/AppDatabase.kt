@@ -83,6 +83,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
         )
         createTrash(db)
         createScheduled(db)
+        addCategories(db)
         db.execSQL(
             """CREATE TABLE audit (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -97,7 +98,54 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
         // Stepwise, non-destructive migrations only.
         if (oldVersion < 2) createTrash(db)
         if (oldVersion < 3) createScheduled(db)
+        if (oldVersion < 4) addCategories(db)
     }
+
+    /** V0.8.1: user-made categories; a conversation belongs to at most one. */
+    private fun addCategories(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, position INTEGER NOT NULL)")
+        val has = db.rawQuery("PRAGMA table_info(thread_flags)", null).use { c ->
+            var found = false
+            while (c.moveToNext()) if (c.getString(c.getColumnIndexOrThrow("name")) == "category") found = true
+            found
+        }
+        if (!has) db.execSQL("ALTER TABLE thread_flags ADD COLUMN category INTEGER NOT NULL DEFAULT 0")
+    }
+
+    // ------------------------------------------------------------ categories
+
+    data class Category(val id: Long, val name: String, val position: Int)
+
+    fun categories(): List<Category> = readableDatabase.rawQuery("SELECT id, name, position FROM categories ORDER BY position, id", null).use { c ->
+        val out = ArrayList<Category>()
+        while (c.moveToNext()) out += Category(c.getLong(0), c.getString(1), c.getInt(2))
+        out
+    }
+
+    fun addCategory(name: String): Long {
+        val pos = readableDatabase.rawQuery("SELECT COALESCE(MAX(position), 0) + 1 FROM categories", null).use { if (it.moveToFirst()) it.getInt(0) else 1 }
+        return writableDatabase.insertOrThrow("categories", null, ContentValues().apply { put("name", name.trim()); put("position", pos) })
+            .also { changed() }
+    }
+
+    fun renameCategory(id: Long, name: String) {
+        writableDatabase.update("categories", ContentValues().apply { put("name", name.trim()) }, "id = ?", arrayOf(id.toString()))
+        changed()
+    }
+
+    /** Removes the category only; its conversations stay and simply have no category. */
+    fun deleteCategory(id: Long) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL("UPDATE thread_flags SET category = 0 WHERE category = ?", arrayOf<Any>(id))
+            db.delete("categories", "id = ?", arrayOf(id.toString()))
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        changed()
+    }
+
+    fun setCategory(threadIds: Collection<Long>, categoryId: Long) = setThreadColumn(threadIds, "category", categoryId)
 
     /** V0.8: messages the user scheduled. Kept (with their final state) until the user removes them. */
     private fun createScheduled(db: SQLiteDatabase) {
@@ -354,7 +402,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
 
     data class ThreadFlags(
         val archived: Boolean = false, val pinned: Boolean = false, val muted: Boolean = false,
-        val preferredSub: Int = -1, val draft: String? = null,
+        val preferredSub: Int = -1, val draft: String? = null, val category: Long = 0,
     )
 
     fun allThreadFlags(): Map<Long, ThreadFlags> = readableDatabase.query(
@@ -368,6 +416,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
                 muted = c.getInt(c.getColumnIndexOrThrow("muted")) != 0,
                 preferredSub = c.getInt(c.getColumnIndexOrThrow("pref_sub")),
                 draft = c.getString(c.getColumnIndexOrThrow("draft")),
+                category = c.getColumnIndex("category").takeIf { it >= 0 }?.let { c.getLong(it) } ?: 0,
             )
         }
         m
@@ -469,6 +518,6 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
     }
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
     }
 }

@@ -87,6 +87,12 @@ class SmsCoreApp : Application() {
             sms = SmsRepository(this, contacts, db)
             trash = com.smscore.app.data.TrashRepository(contentResolver, db, sms, health)
             guard = GuardRepository(db, prefs, contacts, sms, health, trash)
+            getSharedPreferences("migrations", MODE_PRIVATE).let { m ->
+                if (!m.getBoolean("silent_templates_081", false)) {
+                    runCatching { guard.makeTemplateRulesSilent() }
+                    m.edit().putBoolean("silent_templates_081", true).apply()
+                }
+            }
             notifications = Notifications(this, contacts, prefs, health)
             sender = SmsSender(this, sms, db, prefs, health)
             journal = RecoveryJournal(java.io.File(filesDir, "recovery"))

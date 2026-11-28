@@ -228,12 +228,15 @@ class BackupRepository(
     /** Conversation flags are keyed by participants, because thread ids differ between phones. */
     private fun threadFlagsJson(): String {
         val flags = db.allThreadFlags()
+        val categoryNames = db.categories().associate { it.id to it.name }
         val a = JSONArray()
         for (c in sms.conversations()) {
             val f = flags[c.threadId] ?: continue
-            if (!f.archived && !f.pinned && !f.muted) continue
+            val category = categoryNames[f.category]
+            if (!f.archived && !f.pinned && !f.muted && category == null) continue
             a.put(JSONObject().put("numbers", JSONArray(c.recipients.map { it.number }.sorted()))
-                .put("archived", f.archived).put("pinned", f.pinned).put("muted", f.muted))
+                .put("archived", f.archived).put("pinned", f.pinned).put("muted", f.muted)
+                .apply { if (category != null) put("category", category) })
         }
         return a.toString()
     }
@@ -250,6 +253,12 @@ class BackupRepository(
             if (o.optBoolean("archived")) db.setArchived(listOf(t), true)
             if (o.optBoolean("pinned")) db.setPinned(listOf(t), true)
             if (o.optBoolean("muted")) db.setMuted(listOf(t), true)
+            // Categories are matched by name; a missing one is created. An existing assignment is kept.
+            val cat = o.optString("category", "").trim()
+            if (cat.isNotEmpty() && db.threadFlags(t).category == 0L) {
+                val id = db.categories().firstOrNull { it.name == cat }?.id ?: db.addCategory(cat)
+                db.setCategory(listOf(t), id)
+            }
         }
     }
 
