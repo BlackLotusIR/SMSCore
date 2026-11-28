@@ -1,0 +1,22 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please remove real phone numbers and message text from anything you paste or attach."
+  - type: input
+    id: version
+    attributes: { label: SMS Core version, description: "Settings, at the bottom (e.g. 1.4, build 19)" }
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes: { label: Phone and Android version, placeholder: "Samsung Galaxy S23, Android 15" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: Steps to reproduce, what you expected, and what happened instead }
+    validations: { required: true }
+  - type: textarea
+    id: diag
+    attributes: { label: Diagnostics report (optional), description: "Settings → Advanced → Diagnostics → Share. It contains no message text or numbers.", render: text }

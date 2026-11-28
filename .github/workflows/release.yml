@@ -1,0 +1,79 @@
+name: Publish release
+
+# Run by hand (Actions → Publish release → Run workflow). Builds and signs the APKs from main,
+# then creates the tag v<versionName> and a GitHub Release with the APKs, checksums and changelog notes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.SMSCORE_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Signing key secret missing"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/smscore.jks"
+          echo "SMSCORE_KEYSTORE=$RUNNER_TEMP/smscore.jks" >> "$GITHUB_ENV"
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon :guard:test :backup:test :mms:test
+
+      - name: Build APKs
+        env:
+          SMSCORE_KEYSTORE_PASSWORD: ${{ secrets.SMSCORE_KEYSTORE_PASSWORD }}
+          SMSCORE_KEY_ALIAS: ${{ secrets.SMSCORE_KEY_ALIAS }}
+          SMSCORE_KEY_PASSWORD: ${{ secrets.SMSCORE_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :app:assembleRelease :app:assembleDebug
+
+      - name: Check permissions and flags
+        run: |
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          REL=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          if "$AAPT2" dump permissions "$REL" | grep -qE "android.permission.(INTERNET|ACCESS_NETWORK_STATE|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)"; then
+            echo "::error::Forbidden permission"; exit 1
+          fi
+          if "$AAPT2" dump badging "$REL" | grep -q "application-debuggable"; then echo "::error::Release APK is debuggable"; exit 1; fi
+
+      - name: Prepare files and notes
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p out
+          cp "$(ls app/build/outputs/apk/release/*.apk | head -1)" "out/SMSCore_V${VERSION}-release.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "out/SMSCore_V${VERSION}-debug.apk"
+          (cd out && sha256sum *.apk > SHA256SUMS.txt)
+          # Release notes: this version's section of CHANGELOG.md, then the checksums.
+          awk -v v="## ${VERSION} " 'index($0, v)==1 {on=1; next} on && /^## / {exit} on {print}' CHANGELOG.md > notes.md
+          {
+            echo
+            echo "### Install"
+            echo "Download **SMSCore_V${VERSION}-release.apk** below and open it. It installs over earlier versions and keeps your data."
+            echo
+            echo "### SHA-256"
+            echo '```'
+            cat out/SHA256SUMS.txt
+            echo '```'
+          } >> notes.md
+          cat notes.md
+
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${VERSION}" out/*.apk out/SHA256SUMS.txt \
+            --target "${GITHUB_SHA}" --title "SMS Core ${VERSION}" --notes-file notes.md --latest

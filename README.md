@@ -1,12 +1,59 @@
-# SMS Core
+<p align="center">
+  <img src="docs/icon.svg" width="96" alt="SMS Core icon">
+</p>
 
-A native Android SMS messenger (Kotlin, Jetpack Compose) that can replace Samsung Messages or any other default SMS app, with **Guard**, a local, explainable spam filter.
+<h1 align="center">SMS Core</h1>
 
-> **Status: V1.4, stable.** Tested by the owner on a Samsung Galaxy (Android 17) with two SIMs. See [Known limitations](#known-limitations) and `docs/SECURITY_REVIEW.md`.
+<p align="center">
+  <b>A private, offline SMS app for Android with a spam filter you can actually read.</b><br>
+  English and Persian (فارسی) · Dual SIM · No internet permission
+</p>
 
-- Package: `com.smscore.app` · versionName `1.4` · versionCode `19`
-- Android 10+ (minSdk 29), compile/target SDK 35
-- No `INTERNET` permission, no ads, no telemetry, no cloud processing
+<p align="center">
+  <a href="https://github.com/Mohs3nb/SMSCore/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Mohs3nb/SMSCore?label=release"></a>
+  <a href="https://github.com/Mohs3nb/SMSCore/actions/workflows/build-apk.yml"><img alt="Build" src="https://github.com/Mohs3nb/SMSCore/actions/workflows/build-apk.yml/badge.svg"></a>
+  <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3DDC84">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/Mohs3nb/SMSCore"></a>
+</p>
+
+---
+
+SMS Core replaces your phone's default messaging app (such as Samsung Messages). It keeps every message on your phone, never connects to the internet, and filters spam with **Guard**, a rule engine that runs on the device and explains every decision.
+
+## Why SMS Core
+
+- **Nothing leaves your phone.** The app has no `INTERNET` permission at all. CI fails the build if one ever appears.
+- **Save first, filter later.** Every incoming SMS is saved before any filter runs, so a filter mistake can never lose a message.
+- **Nothing is deleted automatically.** Spam is hidden, not deleted. Deleted messages go to Trash until you remove them yourself.
+- **Made for Persian.** The UI is fully right-to-left. Text direction follows each message's own language. Filters understand Persian/Arabic letter variants and digits.
+
+## Features
+
+| | |
+|---|---|
+| 💬 **Messaging** | Conversations, dual-SIM send with a SIM picker, delivery reports, drafts, pinned and archived chats, categories, search, scheduled messages |
+| 🛡️ **Guard spam filter** | Keyword templates (high, medium and low), custom rules (contains, whole word, regex and more), protection for one-time codes and contacts, simulation on past messages |
+| 🗑️ **Spam and Trash** | Review, restore or permanently delete. Messages deleted together stay grouped |
+| 🔒 **Privacy** | Optional app lock (fingerprint, face or screen lock) with a timer, hidden lock-screen previews, an encrypted backup format |
+| 🔗 **Safe links** | Links and phone numbers are tappable in normal chats (with a confirmation) and plain text in Spam and Trash |
+| 🖼️ **MMS** | Receive, view and send pictures; optional group MMS |
+| 🩺 **Diagnostics** | Counters and a self-test, shareable without any message text or numbers |
+| 👤 **Names** | Give unsaved numbers a name inside the app, or add them to Contacts |
+
+## Install
+
+1. Download `SMSCore_V<version>-release.apk` from the [latest release](https://github.com/Mohs3nb/SMSCore/releases/latest).
+2. Optionally, check its SHA-256 against the one in the release notes.
+3. Open the file and install it. On Android 13 and later you may need to allow restricted settings once: App info → ⋮ → Allow restricted settings.
+4. Open SMS Core and choose **Set as default SMS app**.
+
+**Switching back** is always possible: Settings → Open default apps. Your messages live in Android's own SMS storage, so your previous app shows all of them, including those hidden by Guard.
+
+Persian install and test guide: [`docs/TESTING_FA.md`](docs/TESTING_FA.md)
+
+## Privacy
+
+SMS Core collects nothing, sends nothing and has no servers. Read the [privacy policy](https://mohs3nb.github.io/SMSCore/privacy.html) and the [security review](docs/SECURITY_REVIEW.md).
 
 ## Design principles
 
@@ -20,7 +67,9 @@ A native Android SMS messenger (Kotlin, Jetpack Compose) that can replace Samsun
 
 | Module | What it is |
 |---|---|
-| `guard/` | Pure Kotlin rules engine (no Android). Persian normalization, conditions, priorities, protection, regex timeout, simulation. Unit-tested. |
+| `guard/` | Pure Kotlin rules engine (no Android). Persian normalization, conditions, priorities, protection, regex timeout, simulation, link/phone detection, recipient validation. Unit-tested. |
+| `backup/` | Pure Kotlin encrypted backup format (PBKDF2-HMAC-SHA256 + AES-256-GCM, bounded parsing). Unit-tested. |
+| `mms/` | Pure Kotlin MMS PDU encoder/parser with bounds checks. Unit-tested. |
 | `app/` | The Android app: telephony receivers, recovery journal, SMS store access, sending, notifications, Compose UI. |
 
 Key app files:
@@ -46,29 +95,16 @@ Persian matching normalizes Arabic ي/ك/ى to Persian ی/ک, Persian and Arabic
 
 **Simulation** runs every rule over the newest 2,000 incoming SMS and writes nothing. You can then hide exactly the listed messages after a confirmation. Rules can be imported and exported as JSON. Imported rules start switched off.
 
-## Build
+## Build from source
 
-Requirements: JDK 17, Android SDK Platform 35 (Android Studio installs it).
+Requirements: JDK 17 and Android SDK Platform 35.
 
 ```bash
-./gradlew :guard:test          # Guard unit tests (JVM only)
-./gradlew :app:assembleDebug   # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :guard:test :backup:test :mms:test   # unit tests (JVM only)
+./gradlew :app:assembleRelease                 # minified release APK
 ```
 
-**CI:** `.github/workflows/build-apk.yml` runs the tests and builds `SMSCore_V<version>-release.apk` (minified, the one to install) and `SMSCore_V<version>-debug.apk` with `SHA256SUMS.txt` on every push to `main`. Download it from the run's **Artifacts**.
-
-**Signing:** to install each new build over the previous one (keeping rules and Spam), CI needs a stable test key in repository secrets: `SMSCORE_KEYSTORE_B64` (base64 of a .jks), `SMSCORE_KEYSTORE_PASSWORD`, `SMSCORE_KEY_ALIAS`, `SMSCORE_KEY_PASSWORD`. Without them, CI signs with a throwaway debug key and shows a warning. Keys are never committed.
-
-## Test and rollback (summary)
-
-1. Back up SMS with your current trusted method and check that the backup is readable.
-2. Install the APK. Open SMS Core **without** making it default first, and check Diagnostics.
-3. Settings > Set as default (read the lab warning). Grant the permissions.
-4. Use an independent phone to send numbered test messages to each SIM, including long Persian text. Compare them against the app and the Diagnostics counters.
-5. **Switch back:** Settings > Open default apps / switch back, then choose Samsung Messages. Your messages live in the Android SMS store, so they appear there. Messages hidden by Guard become visible there too.
-6. Do not clear app data or uninstall while Diagnostics shows pending recovery records.
-
-Persian step-by-step instructions are in [`docs/TESTING_FA.md`](docs/TESTING_FA.md).
+CI (`.github/workflows/build-apk.yml`) runs the tests on every push, then builds and signs the release and debug APKs. It also checks the final APKs for forbidden permissions. Signing keys live only in repository secrets and are never committed.
 
 ## Known limitations
 
@@ -81,6 +117,10 @@ Persian step-by-step instructions are in [`docs/TESTING_FA.md`](docs/TESTING_FA.
 - **SIM:** the sender and incoming SIM come from platform metadata. When the platform does not report the SIM, it is shown as unknown, never guessed. SIM-scoped rules use subscription IDs, which can change after a SIM swap.
 - **One-time codes:** the OTP heuristic is deliberately broad, so some ads that contain "code" plus a number stay in the inbox. This errs on the safe side.
 
-## Third-party software
+## Contributing
 
-AndroidX, Jetpack Compose, Material 3, Navigation and Kotlin coroutines (Apache License 2.0). No code was copied from other messengers.
+Bug reports and ideas are welcome. Please use the [issue templates](https://github.com/Mohs3nb/SMSCore/issues/new/choose) and read [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[Apache License 2.0](LICENSE). AndroidX, Jetpack Compose, Material 3, Navigation and Kotlin coroutines are also Apache 2.0. No code was copied from other messengers.
