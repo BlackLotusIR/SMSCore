@@ -20,6 +20,19 @@
 
 SMS Core replaces your phone's default messaging app (such as Samsung Messages). It keeps every message on your phone, never connects to the internet, and filters spam with **Guard**, a rule engine that runs on the device and explains every decision.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/1_inbox.png" width="200" alt="Inbox"><br><sub><b>Inbox</b><br>Conversations, pinned chats and unread filter</sub></td>
+    <td align="center"><img src="docs/screenshots/2_spam.png" width="200" alt="Spam"><br><sub><b>Spam</b><br>Hidden messages you can review or restore</sub></td>
+    <td align="center"><img src="docs/screenshots/3_guard.png" width="200" alt="Guard"><br><sub><b>Guard</b><br>Protections and readable spam rules</sub></td>
+    <td align="center"><img src="docs/screenshots/4_settings.png" width="200" alt="Settings"><br><sub><b>Settings</b><br>SIM, sending and MMS options</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Shown in Persian (right-to-left). The app is also fully available in English.</sub></p>
+
 ## Why SMS Core
 
 - **Nothing leaves your phone.** The app has no `INTERNET` permission at all. CI fails the build if one ever appears.
