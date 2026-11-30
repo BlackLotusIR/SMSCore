@@ -94,7 +94,10 @@ fun AppRoot(launch: LaunchRequest?, onLaunchHandled: () -> Unit) {
         when (launch) {
             is LaunchRequest.OpenThread -> nav.navigate(Routes.thread(launch.threadId)) { launchSingleTop = true }
             is LaunchRequest.OpenScreen -> nav.navigate(if (launch.screen == MainActivity.SCREEN_SPAM) Routes.SPAM else Routes.DIAGNOSTICS) { launchSingleTop = true }
-            is LaunchRequest.Compose -> nav.navigate(Routes.compose(launch.to, launch.body)) { launchSingleTop = true }
+            // V1.5: a new share replaces an open New message screen instead of being ignored.
+            is LaunchRequest.Compose -> nav.navigate(Routes.compose(launch.to, launch.body)) {
+                popUpTo("compose?to={to}&body={body}") { inclusive = true }
+            }
             null -> return@LaunchedEffect
         }
         onLaunchHandled()

@@ -1,5 +1,6 @@
 package com.smscore.app.ui.screens
 
+import com.smscore.app.ui.components.oneLine
 import com.smscore.app.ui.components.forContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -94,7 +95,7 @@ fun SearchScreen(nav: NavController) {
             items(results, key = { "m" + it.message.key }) { r ->
                 Column(Modifier.fillMaxWidth().clickable { nav.navigate(Routes.thread(r.message.threadId)) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
                     Text(r.conversationTitle + " · " + shortTime(ctx, r.message.date), style = MaterialTheme.typography.titleSmall)
-                    Text(r.message.body, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.forContent(r.message.body))
+                    Text(r.message.body.oneLine(), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.forContent(r.message.body))
                 }
             }
             if (query.trim().length >= 2 && threads.isEmpty() && results.isEmpty()) item {

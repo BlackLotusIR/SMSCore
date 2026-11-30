@@ -1,5 +1,6 @@
 package com.smscore.app.ui.screens
 
+import com.smscore.app.ui.components.oneLine
 import com.smscore.app.ui.components.forContent
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -154,7 +155,7 @@ fun TrashScreen(nav: NavController) {
                         }
                         if (t.rows.size > 1) Text(pluralStringResource(R.plurals.trash_group_count, t.rows.size, t.rows.size),
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        Text(t.row.body, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.forContent(t.row.body),
+                        Text(t.row.body.oneLine(), maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.forContent(t.row.body),
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
                             stringResource(if (t.row.origin == TrashRepository.ORIGIN_SPAM) R.string.trash_from_spam else R.string.trash_from_conversation) +

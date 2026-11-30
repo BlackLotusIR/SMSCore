@@ -135,7 +135,7 @@ fun ScheduledCard(item: AppDatabase.Scheduled, onSendNow: () -> Unit, onCancel: 
                 style = MaterialTheme.typography.labelMedium,
                 color = if (problem) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.primary,
             )
-            Text(item.body, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.forContent(item.body),
+            Text(item.body.oneLine(), maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.forContent(item.body),
                 modifier = Modifier.padding(top = 2.dp))
             if (item.state != ScheduledSender.SENDING) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onCancel) { Text(stringResource(if (item.state == ScheduledSender.SENT) R.string.action_remove else R.string.action_cancel_scheduled), color = if (problem) MaterialTheme.colorScheme.onErrorContainer else Color.Unspecified) }

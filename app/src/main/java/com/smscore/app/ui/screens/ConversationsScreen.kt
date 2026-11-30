@@ -1,5 +1,6 @@
 package com.smscore.app.ui.screens
 
+import com.smscore.app.ui.components.oneLine
 import com.smscore.app.ui.components.forContent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -357,7 +358,7 @@ private fun ConversationRow(c: Conversation, selected: Boolean, time: String, on
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val draft = if (c.hasDraft) stringResource(R.string.label_draft) + " " else ""
                 Text(
-                    draft + c.snippet, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    draft + c.snippet.oneLine(), maxLines = 2, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 18.sp).forContent(c.snippet),
                     color = if (unread) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),

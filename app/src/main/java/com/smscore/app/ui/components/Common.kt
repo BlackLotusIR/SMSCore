@@ -140,6 +140,12 @@ fun Avatar(
     }
 }
 
+/**
+ * V1.5: text for list previews. Line breaks, tabs and repeated spaces become one space, like Samsung Messages.
+ * Only for previews; an opened message always shows the exact text as received.
+ */
+fun String.oneLine(): String = replace(Regex("[\\s\\u00A0\\u2028\\u2029]+"), " ").trim()
+
 /** "14:05", "Tue", "3 Mar" or "3/3/2024" depending on age. */
 fun shortTime(ctx: android.content.Context, millis: Long): String {
     if (millis <= 0) return ""

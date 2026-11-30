@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5 (versionCode 20): one-line previews, share as SMS
+
+### Changed
+- **Previews read as one line of text.** In the conversation list, search, Spam, Trash, scheduled messages and Guard simulation, line breaks and repeated spaces become a single space, like Samsung Messages. For example, "Hi / Are you ok ?" shows as "Hi Are you ok ?". An opened conversation still shows every message exactly as received.
+
+### Fixed
+- **"Share as SMS" from other apps** now opens SMS Core's New message with the chosen number(s) and the text filled in. You can still add more recipients, change the text, or pick the SIM before sending. Supported forms:
+  - `sms:` / `smsto:` / `mms:` / `mmsto:` links, opened with SEND, SENDTO or VIEW (before, VIEW was not handled)
+  - the older `vnd.android-dir/mms-sms` type with an `address` extra
+  - several numbers separated by commas or semicolons
+  - text from `?body=`, `sms_body` or the shared text
+- Only real phone numbers and service codes are taken from other apps; anything else is dropped.
+- A second share while New message is already open now replaces it, instead of being ignored.
+- A link such as `sms:0912…?body=Hi` could fail to read its text. Fixed.
+
 ## 1.4 (versionCode 19): New message fixes
 
 ### Fixed (from V1.3 test)

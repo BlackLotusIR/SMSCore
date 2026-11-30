@@ -122,12 +122,13 @@ class MainActivity : ComponentActivity() {
                     threadId > 0 -> LaunchRequest.OpenThread(threadId)
                     screen != null -> LaunchRequest.OpenScreen(screen)
                     scheme in setOf("sms", "smsto", "mms", "mmsto") -> {
-                        val to = HeadlessSmsSendService.recipientsFrom(i.data!!).filter { r -> r.length <= 40 }
-                        val body = (i.data?.getQueryParameter("body") ?: i.getStringExtra("sms_body") ?: i.getStringExtra(Intent.EXTRA_TEXT))?.take(5000)
-                        LaunchRequest.Compose(to, body.orEmpty())
+                        val to = HeadlessSmsSendService.recipientsFrom(i.data!!) + addressExtra(i)
+                        LaunchRequest.Compose(cleanRecipients(to), bodyOf(i))
                     }
+                    // V1.5: the older "share as SMS" form many apps still use: no URI, a MIME type and "address".
+                    i.type == MMS_SMS_TYPE -> LaunchRequest.Compose(cleanRecipients(addressExtra(i)), bodyOf(i))
                     i.action == Intent.ACTION_SEND && i.type == "text/plain" ->
-                        LaunchRequest.Compose(emptyList(), i.getStringExtra(Intent.EXTRA_TEXT)?.take(5000).orEmpty())
+                        LaunchRequest.Compose(cleanRecipients(addressExtra(i)), bodyOf(i))
                     else -> null
                 }
             }
@@ -135,7 +136,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun addressExtra(i: Intent): List<String> =
+        listOfNotNull(i.getStringExtra("address"), i.getStringExtra(Intent.EXTRA_PHONE_NUMBER))
+            .flatMap { it.split(',', ';') }.map { it.trim() }.filter { it.isNotEmpty() }
+
+    /** "sms:0912…?body=Hi" (an opaque URI, so read the query by hand), else the sms_body or EXTRA_TEXT extra. */
+    private fun bodyOf(i: Intent): String {
+        val query = i.data?.encodedSchemeSpecificPart?.substringAfter('?', "").orEmpty()
+        val fromUri = query.takeIf { it.isNotEmpty() }?.let { q ->
+            runCatching { android.net.Uri.parse("x://h?$q").getQueryParameter("body") }.getOrNull()
+        }
+        return (fromUri ?: i.getStringExtra("sms_body") ?: i.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: "").take(5000)
+    }
+
+    /** Only real phone numbers and service codes; anything else from another app is dropped. */
+    private fun cleanRecipients(raw: List<String>): List<String> =
+        raw.mapNotNull { com.smscore.guard.PhoneNumbers.recipientOrNull(it) }.distinct().take(20)
+
     companion object {
+        const val MMS_SMS_TYPE = "vnd.android-dir/mms-sms"
         const val EXTRA_THREAD_ID = "com.smscore.app.THREAD_ID"
         const val EXTRA_SCREEN = "com.smscore.app.SCREEN"
         const val SCREEN_SPAM = "spam"
