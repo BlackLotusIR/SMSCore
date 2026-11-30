@@ -24,8 +24,17 @@ echo "Android API $API, device $(adb shell getprop ro.product.model)" > "$OUT/re
 if adb install -r -g "$APK" > "$OUT/install.txt" 2>&1; then pass "install"; else fail "install ($(tail -1 "$OUT/install.txt"))"; exit 1; fi
 
 # 2. Default SMS app (what the user does in the role dialog) and permissions
-adb shell cmd role add-role-holder android.app.role.SMS "$PKG" > /dev/null 2>&1 || true
-if adb shell cmd role get-role-holders android.app.role.SMS | grep -q "$PKG"; then pass "default SMS app role"; else fail "could not become the default SMS app"; fi
+echo "--- role before: $(adb shell cmd role get-role-holders android.app.role.SMS 2>&1)"
+for attempt in 1 2 3; do
+  echo "--- add-role-holder attempt $attempt:"; adb shell cmd role add-role-holder --user 0 android.app.role.SMS "$PKG" 0 2>&1 | head -5
+  sleep 3
+  adb shell cmd role get-role-holders --user 0 android.app.role.SMS 2>&1 | grep -q "$PKG" && break
+done
+echo "--- role after: $(adb shell cmd role get-role-holders --user 0 android.app.role.SMS 2>&1)"
+if adb shell cmd role get-role-holders --user 0 android.app.role.SMS | grep -q "$PKG"; then pass "default SMS app role"; else
+  fail "could not become the default SMS app"
+  adb logcat -d | grep -iE "Role|qualif" | grep -iE "sms|smscore" | tail -20
+fi
 for p in READ_SMS SEND_SMS RECEIVE_SMS RECEIVE_MMS RECEIVE_WAP_PUSH READ_CONTACTS READ_PHONE_STATE POST_NOTIFICATIONS; do
   adb shell pm grant "$PKG" "android.permission.$p" > /dev/null 2>&1 || true
 done
@@ -55,9 +64,11 @@ shot 03_share_sendto
 resumed | grep -q "$PKG" && pass "share: SENDTO smsto:" || fail "share: SENDTO smsto: did not open SMS Core"
 adb shell am start -W -a android.intent.action.VIEW -d "sms:5550001,5550002?body=Two%20recipients" > /dev/null
 shot 04_share_view_two_recipients
+echo "--- resumed: $(resumed)"
 resumed | grep -q "$PKG" && pass "share: VIEW sms: with two numbers" || fail "share: VIEW sms: did not open SMS Core"
 adb shell am start -W -a android.intent.action.SEND -t vnd.android-dir/mms-sms --es address 5559999 --es sms_body Legacy > /dev/null
 shot 05_share_legacy_type
+echo "--- resumed: $(resumed)"
 resumed | grep -q "$PKG" && pass "share: legacy mms-sms type" || fail "share: legacy mms-sms type did not open SMS Core"
 adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "Plain share" > /dev/null
 shot 06_share_plain_text
