@@ -45,11 +45,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 29, name: "Android 10" }
-          - { api: 31, name: "Android 12" }
-          - { api: 33, name: "Android 13" }
-          - { api: 34, name: "Android 14" }
-          - { api: 35, name: "Android 15" }
+          - { api: 29, name: "Android 10", target: google_apis }
+          - { api: 31, name: "Android 12", target: google_apis }
+          # The API 33 google_apis image does not boot on GitHub runners; the AOSP image does.
+          - { api: 33, name: "Android 13", target: default }
+          - { api: 34, name: "Android 14", target: google_apis }
+          - { api: 35, name: "Android 15", target: google_apis }
     name: ${{ matrix.name }} (API ${{ matrix.api }})
     steps:
       - uses: actions/checkout@v4
@@ -64,7 +65,8 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
-          target: google_apis
+          target: ${{ matrix.target }}
+          emulator-boot-timeout: 900
           arch: x86_64
           profile: pixel_6
           disable-animations: true
