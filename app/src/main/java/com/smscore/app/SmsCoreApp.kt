@@ -94,11 +94,21 @@ class SmsCoreApp : Application() {
             db.onNicknamesChanged = { contacts.invalidateNicknames() }
             sms = SmsRepository(this, contacts, db)
             trash = com.smscore.app.data.TrashRepository(contentResolver, db, sms, health)
-            guard = GuardRepository(db, prefs, contacts, sms, health, trash)
+            guard = GuardRepository(db, prefs, contacts, sms, health, trash, filesDir)
             getSharedPreferences("migrations", MODE_PRIVATE).let { m ->
                 if (!m.getBoolean("silent_templates_081", false)) {
                     runCatching { guard.makeTemplateRulesSilent() }
                     m.edit().putBoolean("silent_templates_081", true).apply()
+                }
+                // V1.8: template rules follow the owner's levels (High silent, Medium notify, Low inbox silent).
+                // V1.8 test builds could count the same message many times; start the model fresh once.
+                if (!m.getBoolean("model_reset_18d", false)) {
+                    runCatching { guard.resetModelOnly() }
+                    m.edit().putBoolean("model_reset_18d", true).apply()
+                }
+                if (!m.getBoolean("keyword_tiers_18c", false)) {
+                    runCatching { guard.applyKeywordTiers(); guard.retireMuteRules() }
+                    m.edit().putBoolean("keyword_tiers_18c", true).apply()
                 }
             }
             notifications = Notifications(this, contacts, prefs, health)

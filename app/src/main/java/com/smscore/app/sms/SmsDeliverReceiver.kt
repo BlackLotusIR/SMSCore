@@ -105,7 +105,8 @@ class SmsDeliverReceiver : BroadcastReceiver() {
             app.guard.apply(smsId, threadId, address, now, decision)
             try {
                 if (decision.quarantined) {
-                    if (decision.action.notifies || app.prefs.current.notifyQuarantined) app.notifications.showQuarantined()
+                    com.smscore.app.notify.SpamNotice.channelFor(decision.action.notifies, app.prefs.current.notifyQuarantined)
+                        ?.let { app.notifications.showQuarantined(it) }
                 } else if (decision.action.notifies && !app.db.threadFlags(threadId).muted) {
                     app.notifications.showConversation(threadId)
                 }

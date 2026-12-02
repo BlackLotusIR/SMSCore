@@ -3,6 +3,7 @@ package com.smscore.app.data
 import android.content.Context
 import android.content.SharedPreferences
 import com.smscore.guard.GuardSettings
+import com.smscore.guard.SmartMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,6 +53,8 @@ class Prefs(context: Context) {
             enabled = sp.getBoolean("guard_enabled", true),
             protectContacts = sp.getBoolean("protect_contacts", true),
             protectOtp = sp.getBoolean("protect_otp", true),
+            protectBank = sp.getBoolean("protect_bank", true),
+            smartMode = enumOr(sp.getString("smart_mode", null), SmartMode.SHADOW),
         ),
         notifyQuarantined = sp.getBoolean("notify_quarantined", false),
         deliveryReports = sp.getBoolean("delivery_reports", false),
@@ -73,6 +76,8 @@ class Prefs(context: Context) {
             .putBoolean("guard_enabled", s.guard.enabled)
             .putBoolean("protect_contacts", s.guard.protectContacts)
             .putBoolean("protect_otp", s.guard.protectOtp)
+            .putBoolean("protect_bank", s.guard.protectBank)
+            .putString("smart_mode", s.guard.smartMode.name)
             .putBoolean("notify_quarantined", s.notifyQuarantined)
             .putBoolean("delivery_reports", s.deliveryReports)
             .putString("preview", s.preview.name)

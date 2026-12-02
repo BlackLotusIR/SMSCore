@@ -118,13 +118,13 @@ class Recovery(
         val ids = DirectBoot.savedIds(context)
         if (ids.isEmpty()) return
         val threads = LinkedHashSet<Long>()
-        var hidden = false
+        var hidden: String? = null
         for (id in ids) {
             val m = sms.sms(id)
             if (m != null) {
                 val d = guard.decideNew(m.address, m.body, m.subscriptionId)
                 guard.apply(m.id, m.threadId, m.address, m.date, d)
-                if (d.quarantined) { if (d.action.notifies || prefs.current.notifyQuarantined) hidden = true }
+                if (d.quarantined) hidden = com.smscore.app.notify.SpamNotice.strongest(hidden, com.smscore.app.notify.SpamNotice.channelFor(d.action.notifies, prefs.current.notifyQuarantined))
                 else if (d.action.notifies && !db.threadFlags(m.threadId).muted) threads += m.threadId
                 health.count("locked_filtered")
             }
@@ -134,7 +134,7 @@ class Recovery(
         DirectBoot.cancelLockedNewMessage(context)
         runCatching {
             threads.forEach { notifications.showConversation(it) }
-            if (hidden) notifications.showQuarantined()
+            hidden?.let { notifications.showQuarantined(it) }
         }
     }
 

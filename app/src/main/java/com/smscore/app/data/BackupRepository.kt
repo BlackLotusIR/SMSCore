@@ -12,7 +12,7 @@ import com.smscore.backup.SmsKey
 import com.smscore.backup.SmsRecord
 import com.smscore.guard.Combine
 import com.smscore.guard.GuardAction
-import com.smscore.guard.GuardSettings
+import com.smscore.guard.SmartMode
 import com.smscore.guard.Rule
 import org.json.JSONArray
 import org.json.JSONObject
@@ -203,6 +203,7 @@ class BackupRepository(
 
     private fun settingsJson(s: AppSettings) = JSONObject()
         .put("guard_enabled", s.guard.enabled).put("protect_contacts", s.guard.protectContacts).put("protect_otp", s.guard.protectOtp)
+        .put("protect_bank", s.guard.protectBank).put("smart_mode", s.guard.smartMode.name)
         .put("notify_quarantined", s.notifyQuarantined).put("delivery_reports", s.deliveryReports)
         .put("preview", s.preview.name).put("theme", s.themeMode.name).put("dynamic_color", s.dynamicColor)
         .put("confirm_send", s.confirmBeforeSend)
@@ -211,10 +212,12 @@ class BackupRepository(
     private fun settingsFrom(json: String, cur: AppSettings): AppSettings {
         val o = JSONObject(json)
         return cur.copy(
-            guard = GuardSettings(
+            guard = cur.guard.copy(
                 enabled = o.optBoolean("guard_enabled", cur.guard.enabled),
                 protectContacts = o.optBoolean("protect_contacts", cur.guard.protectContacts),
                 protectOtp = o.optBoolean("protect_otp", cur.guard.protectOtp),
+                protectBank = o.optBoolean("protect_bank", cur.guard.protectBank),
+                smartMode = SmartMode.entries.firstOrNull { it.name == o.optString("smart_mode") } ?: cur.guard.smartMode,
             ),
             notifyQuarantined = o.optBoolean("notify_quarantined", cur.notifyQuarantined),
             deliveryReports = o.optBoolean("delivery_reports", cur.deliveryReports),

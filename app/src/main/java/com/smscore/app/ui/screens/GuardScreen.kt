@@ -71,7 +71,9 @@ import com.smscore.guard.Field
 import com.smscore.guard.GuardAction
 import com.smscore.guard.Operator
 import com.smscore.guard.Rule
+import com.smscore.guard.SmartMode
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.LaunchedEffect
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,6 +85,11 @@ fun GuardScreen(nav: NavController) {
     var menu by remember { mutableStateOf(false) }
     var templates by remember { mutableStateOf(false) }
     var protectionOff by remember { mutableStateOf<String?>(null) }
+    var resetLearning by remember { mutableStateOf(false) }
+    val learned by live(0) { app.guard.learnedSenders() }
+    var modelStats by remember { mutableStateOf<com.smscore.app.data.GuardRepository.ModelStats?>(null) }
+    var learning by remember { mutableStateOf(false) }
+    LaunchedEffect(learned, learning) { if (!learning) modelStats = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.guard.modelStats() } }
 
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) app.appScope.launch {
@@ -138,6 +145,9 @@ fun GuardScreen(nav: NavController) {
                     ToggleRow(stringResource(R.string.protect_otp), stringResource(R.string.protect_otp_desc), settings.guard.protectOtp) { on ->
                         if (on) app.prefs.update { it.copy(guard = it.guard.copy(protectOtp = true)) } else protectionOff = "otp"
                     }
+                    ToggleRow(stringResource(R.string.protect_bank), stringResource(R.string.protect_bank_desc), settings.guard.protectBank) { on ->
+                        if (on) app.prefs.update { it.copy(guard = it.guard.copy(protectBank = true)) } else protectionOff = "bank"
+                    }
                     ToggleRow(stringResource(R.string.protect_contacts), stringResource(R.string.protect_contacts_desc), settings.guard.protectContacts) { on ->
                         if (on) app.prefs.update { it.copy(guard = it.guard.copy(protectContacts = true)) } else protectionOff = "contacts"
                     }
@@ -145,6 +155,48 @@ fun GuardScreen(nav: NavController) {
                         app.prefs.update { it.copy(notifyQuarantined = on) }
                     }
                     CardRow(stringResource(R.string.simulate_open), onClick = { nav.navigate(Routes.SIMULATE) }, titleColor = MaterialTheme.colorScheme.primary)
+                }
+            }
+            // V1.7: smart filter. Runs only when no rule matched; protections always apply.
+            item { CardLabel(stringResource(R.string.smart_title)) }
+            item {
+                CardGroup {
+                    Text(stringResource(R.string.smart_explainer), Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    listOf(
+                        Triple(SmartMode.OFF, R.string.smart_off, R.string.smart_off_desc),
+                        Triple(SmartMode.SHADOW, R.string.smart_shadow, R.string.smart_shadow_desc),
+                        Triple(SmartMode.ON, R.string.smart_on, R.string.smart_on_desc),
+                    ).forEach { (mode, title, desc) ->
+                        val pick = { app.prefs.update { it.copy(guard = it.guard.copy(smartMode = mode)) } }
+                        CardRow(stringResource(title), stringResource(desc), onClick = pick) {
+                            androidx.compose.material3.RadioButton(selected = settings.guard.smartMode == mode, onClick = pick)
+                        }
+                    }
+                    val ms = modelStats
+                    CardRow(
+                        stringResource(if (learning) R.string.smart_learning else R.string.smart_learn_history),
+                        if (ms == null) null
+                        else stringResource(if (ms.ready) R.string.smart_model_ready else R.string.smart_model_waiting, ms.spam, ms.ham),
+                        onClick = if (learning) null else ({
+                            learning = true
+                            app.appScope.launch {
+                                val (s, h) = runCatching { app.guard.learnFromHistory() }.getOrDefault(0 to 0)
+                                learning = false
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    val text = if (s + h == 0) ctx.getString(R.string.smart_nothing_new) else ctx.getString(R.string.smart_learned_toast, s, h)
+                                    Toast.makeText(ctx, text, Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }),
+                        titleColor = MaterialTheme.colorScheme.primary,
+                    )
+                    if (learned > 0 || (ms != null && ms.spam + ms.ham > 0)) CardRow(
+                        stringResource(R.string.smart_reset),
+                        pluralStringResource(R.plurals.smart_learned, learned, learned),
+                        onClick = { resetLearning = true },
+                        titleColor = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
             item { CardLabel(stringResource(R.string.rules_title)) }
@@ -174,17 +226,40 @@ fun GuardScreen(nav: NavController) {
         AlertDialog(
             onDismissRequest = { protectionOff = null },
             title = { Text(stringResource(R.string.protect_off_title)) },
-            text = { Text(stringResource(if (which == "otp") R.string.protect_off_otp else R.string.protect_off_contacts)) },
+            text = {
+                Text(stringResource(when (which) {
+                    "otp" -> R.string.protect_off_otp
+                    "bank" -> R.string.protect_off_bank
+                    else -> R.string.protect_off_contacts
+                }))
+            },
             confirmButton = {
                 TextButton({
                     protectionOff = null
                     app.prefs.update {
-                        if (which == "otp") it.copy(guard = it.guard.copy(protectOtp = false))
-                        else it.copy(guard = it.guard.copy(protectContacts = false))
+                        when (which) {
+                            "otp" -> it.copy(guard = it.guard.copy(protectOtp = false))
+                            "bank" -> it.copy(guard = it.guard.copy(protectBank = false))
+                            else -> it.copy(guard = it.guard.copy(protectContacts = false))
+                        }
                     }
                 }) { Text(stringResource(R.string.action_turn_off), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton({ protectionOff = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+
+    if (resetLearning) {
+        AlertDialog(
+            onDismissRequest = { resetLearning = false },
+            title = { Text(stringResource(R.string.smart_reset)) },
+            text = { Text(stringResource(R.string.smart_reset_body)) },
+            confirmButton = {
+                TextButton({ resetLearning = false; app.appScope.launch { app.guard.resetLearning() } }) {
+                    Text(stringResource(R.string.smart_reset_confirm), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton({ resetLearning = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 
@@ -254,6 +329,7 @@ fun actionLabel(ctx: Context, a: GuardAction): String = ctx.getString(
         GuardAction.KEEP_SILENT -> R.string.action_keep_silent
         GuardAction.QUARANTINE -> R.string.action_quarantine
         GuardAction.QUARANTINE_NOTIFY -> R.string.action_quarantine_notify
+        GuardAction.MUTE -> R.string.action_keep_inbox_silent
     }
 )
 

@@ -60,6 +60,7 @@
     <string name="block_body">پیام‌های جدید آن‌ها به هرزنامه می‌رود. چیزی حذف نمی‌شود و می‌توانید در «محافظ» آن را برگردانید.</string>
     <string name="channel_messages">پیام‌ها</string>
     <string name="channel_guard">محافظ (پیام‌های پنهان)</string>
+    <string name="channel_spam_alert">هرزنامه با اعلان</string>
     <string name="channel_alerts">هشدارها و خطاها</string>
     <string name="combine_all">همه شرط‌ها (و)</string>
     <string name="combine_any">هر یک از شرط‌ها (یا)</string>
@@ -557,4 +558,53 @@
     <string name="update_up_to_date">SMS Core به‌روز است.</string>
     <string name="update_check_failed">بررسی به‌روزرسانی ممکن نشد. بازار را باز کنید و دوباره امتحان کنید.</string>
     <string name="update_open_failed">بازار باز نشد. SMS Core را از خود بازار به‌روزرسانی کنید.</string>
+    <!-- V1.8 complete spam engine -->
+    <string name="action_keep_inbox_silent">ماندن در صندوق ورودی بی‌صدا</string>
+    <string name="reason_muted_by_rule">بی‌صدا نگه‌داشته‌شده با قانون «%1$s»</string>
+    <string name="signal_learned_spam">شبیه پیام‌هایی که هرزنامه علامت زده‌اید</string>
+    <string name="smart_learn_history">یادگیری از پیام‌های من</string>
+    <string name="smart_learning">در حال یادگیری…</string>
+    <string name="smart_model_ready">از %1$d هرزنامه و %2$d پیام دلخواه یاد گرفته. یادگیری فعال است.</string>
+    <string name="smart_model_waiting">از %1$d هرزنامه و %2$d پیام دلخواه یاد گرفته. پس از ۲۰ مورد از هر کدام کمک می‌کند.</string>
+    <string name="smart_learned_toast">از %1$d پیام جدید در هرزنامه و %2$d پیام جدید مخاطبان یاد گرفت. فقط شمارش‌ها نگه داشته می‌شود، نه متن.</string>
+    <string name="smart_nothing_new">چیز جدیدی برای یادگیری نیست. پیام‌هایی که قبلاً یاد گرفته دوباره شمرده نمی‌شوند.</string>
+    <!-- V1.7 smart filter -->
+    <string name="smart_title">فیلتر هوشمند</string>
+    <string name="smart_explainer">پیام‌هایی را که هیچ قانونی با آن‌ها منطبق نشده، فقط روی همین گوشی بررسی می‌کند. کلیدواژه‌های سطح بالا بی‌صدا پنهان می‌شوند، سطح متوسط با اعلان پنهان می‌شوند و سطح پایین بی‌صدا در صندوق ورودی می‌مانند. لینک‌ها، نوع فرستنده و آنچه از پاسخ‌های «هرزنامه است / نیست» شما یاد گرفته می‌تواند سطح را بالا ببرد. پیام‌های محافظت‌شده هرگز پنهان نمی‌شوند.</string>
+    <string name="smart_off">خاموش</string>
+    <string name="smart_off_desc">فقط قانون‌های شما تصمیم می‌گیرند.</string>
+    <string name="smart_shadow">فقط پیش‌نمایش</string>
+    <string name="smart_shadow_desc">چیزی پنهان نمی‌کند. «شبیه‌سازی روی پیام‌های موجود» نشان می‌دهد چه چیزی را پنهان می‌کرد.</string>
+    <string name="smart_on">روشن</string>
+    <string name="smart_on_desc">سطح‌ها اعمال می‌شوند: بالا بی‌صدا به هرزنامه، متوسط با اعلان به هرزنامه، پایین بی‌صدا در صندوق ورودی. چیزی حذف نمی‌شود.</string>
+    <string name="smart_reset">فراموش کردن آموخته‌ها</string>
+    <string name="smart_reset_body">همه پاسخ‌های «هرزنامه است / نیست» شما پاک می‌شود. قانون‌ها و پیام‌های پنهان دست نمی‌خورند.</string>
+    <string name="smart_reset_confirm">فراموش کن</string>
+    <plurals name="smart_learned">
+        <item quantity="one">از پاسخ‌های شما درباره %d فرستنده یاد گرفته</item>
+        <item quantity="other">از پاسخ‌های شما درباره %d فرستنده یاد گرفته</item>
+    </plurals>
+    <string name="action_mark_spam">علامت‌گذاری به‌عنوان هرزنامه</string>
+    <string name="marked_spam_toast">به هرزنامه منتقل شد. SMS Core از این یاد می‌گیرد.</string>
+    <string name="protect_bank">تراکنش‌های بانکی هرگز پنهان نشوند</string>
+    <string name="protect_bank_desc">پیام‌های واریز، برداشت و مانده که لینک ندارند در صندوق ورودی می‌مانند.</string>
+    <string name="protect_off_bank">در این صورت قانون‌ها و فیلتر هوشمند ممکن است پیام‌های واقعی تراکنش بانکی را پنهان کنند.</string>
+    <string name="reason_protected_bank">محافظت‌شده: تراکنش بانکی</string>
+    <string name="reason_marked_by_user">شما آن را هرزنامه علامت زدید</string>
+    <string name="reason_smart">فیلتر هوشمند (امتیاز %1$s): %2$s</string>
+    <string name="list_separator">"، "</string>
+    <string name="signal_kw_high">کلیدواژه‌های قوی فروش</string>
+    <string name="signal_kw_medium">کلیدواژه‌های فروش</string>
+    <string name="signal_kw_low">عبارت تبلیغاتی</string>
+    <string name="signal_link">لینک</string>
+    <string name="signal_link_personal">لینک از شماره شخصی</string>
+    <string name="signal_link_short">لینک کوتاه‌شده</string>
+    <string name="signal_link_tld">نشانی وب نامعمول</string>
+    <string name="signal_link_ip">لینک به نشانی IP</string>
+    <string name="signal_phishing_theme">موضوع رایج کلاهبرداری همراه با لینک</string>
+    <string name="signal_bulk_sender">خط تبلیغاتی</string>
+    <string name="signal_percent">درصد تخفیف</string>
+    <string name="signal_emoji">ایموجی زیاد</string>
+    <string name="signal_promo_personal">متن فروش از شماره شخصی</string>
+    <string name="signal_sender_spam">قبلاً این فرستنده را هرزنامه علامت زده‌اید</string>
 </resources>

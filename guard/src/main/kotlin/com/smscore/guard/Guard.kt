@@ -48,6 +48,14 @@ enum class GuardAction(val keeps: Boolean, val notifies: Boolean) {
     QUARANTINE(false, false),
     /** Hide in Spam, with a quiet notification. */
     QUARANTINE_NOTIFY(false, true),
+    /**
+     * V1.8: keep in the inbox without a notification. Unlike [KEEP_SILENT] it does not win over
+     * hide rules: it applies only when no hide rule matched.
+     */
+    MUTE(true, false);
+
+    /** Allowlist actions win over every hide rule. */
+    val allows: Boolean get() = this == KEEP || this == KEEP_SILENT
 }
 
 data class Rule(
@@ -71,6 +79,10 @@ data class GuardSettings(
     val protectContacts: Boolean = true,
     /** Messages that look like one-time codes are never quarantined. */
     val protectOtp: Boolean = true,
+    /** V1.7: bank transaction messages (deposit, withdrawal, balance, no link) are never quarantined. */
+    val protectBank: Boolean = true,
+    /** V1.7: what the smart score does when no rule matched. Starts as a preview only. */
+    val smartMode: SmartMode = SmartMode.SHADOW,
 )
 
 data class GuardMessage(
@@ -79,6 +91,8 @@ data class GuardMessage(
     val senderIsContact: Boolean = false,
     /** -1 when unknown. */
     val subscriptionId: Int = -1,
+    /** V1.7: the user's earlier spam / not-spam answers for this sender. */
+    val senderHistory: SenderHistory = SenderHistory.NONE,
 )
 
 enum class Mode { NEW, HISTORY }
@@ -91,8 +105,14 @@ data class Decision(
     val protectedBy: String? = null,
     /** Set when the engine failed; the message is then kept (fail open). */
     val error: String? = null,
+    /** V1.7: the smart score, when it was computed (no rule matched and smart mode is not off). */
+    val score: SpamScore? = null,
+    /** V1.7, shadow mode: the smart filter would have hidden this message, but only previews for now. */
+    val wouldHide: Boolean = false,
 ) {
     val quarantined: Boolean get() = !action.keeps
+    /** Hidden by the smart filter rather than by a rule. */
+    val bySmartFilter: Boolean get() = quarantined && ruleId == null && score != null
 }
 
 /**
@@ -103,13 +123,18 @@ data class Decision(
  *  2. Any matching KEEP / KEEP_SILENT rule wins (lowest priority number first).
  *  3. Otherwise the first matching quarantine rule is a candidate, but protection
  *     (one-time codes, saved contacts) keeps the message.
- *  4. Nothing matched -> keep.
+ *  4. Otherwise a matching MUTE rule keeps the message without a notification (V1.8).
+ *  5. Nothing matched -> the smart filter, unless it is off. In shadow mode it only records
+ *     what it would do. In on mode it applies its [Tier] action, with the same protections.
+ *  6. Otherwise keep.
+ * Protections: one-time codes, bank transactions (V1.7), saved contacts.
  * Any exception keeps the message and reports the error (fail open).
  */
 class GuardEngine(
     rules: List<Rule>,
     private val settings: GuardSettings,
     private val regexBudgetMillis: Long = 50,
+    private val scorer: SpamScorer = SpamScorer.DEFAULT,
 ) {
     private val ordered = rules.filter { it.enabled && it.conditions.isNotEmpty() }
         .sortedWith(compareBy<Rule> { it.priority }.thenBy { it.id })
@@ -126,19 +151,39 @@ class GuardEngine(
         val applicable = ordered.filter { if (mode == Mode.NEW) it.applyToNew else it.applyToHistory }
         val ctx = Ctx(message)
 
-        applicable.firstOrNull { it.action.keeps && matches(it, ctx) }?.let {
+        applicable.firstOrNull { it.action.allows && matches(it, ctx) }?.let {
             return Decision(it.action, "Kept by rule \"${it.label()}\"", it.id)
         }
         val hit = applicable.firstOrNull { !it.action.keeps && matches(it, ctx) }
-            ?: return Decision(GuardAction.KEEP, "No rule matched")
+        if (hit != null) {
+            protection(ctx)?.let { (by, why) -> return Decision(GuardAction.KEEP, why, hit.id, protectedBy = by) }
+            return Decision(hit.action, "Matched rule \"${hit.label()}\"", hit.id)
+        }
+        applicable.firstOrNull { it.action == GuardAction.MUTE && matches(it, ctx) }?.let {
+            return Decision(GuardAction.MUTE, "Muted by rule \"${it.label()}\"", it.id)
+        }
+        return smart(ctx)
+    }
 
-        if (settings.protectOtp && ctx.looksLikeOtp) {
-            return Decision(GuardAction.KEEP, "Protected: looks like a one-time code", hit.id, protectedBy = "otp")
+    private fun smart(ctx: Ctx): Decision {
+        if (settings.smartMode == SmartMode.OFF) return Decision(GuardAction.KEEP, "No rule matched")
+        val s = scorer.score(ctx.message)
+        val action = s.tier.action
+        if (action == GuardAction.KEEP) return Decision(GuardAction.KEEP, "No rule matched", score = s)
+        val p = if (action.keeps) null else protection(ctx)
+        if (settings.smartMode == SmartMode.SHADOW) {
+            return Decision(GuardAction.KEEP, "No rule matched", score = s, wouldHide = !action.keeps && p == null)
         }
-        if (settings.protectContacts && message.senderIsContact) {
-            return Decision(GuardAction.KEEP, "Protected: saved contact", hit.id, protectedBy = "contact")
-        }
-        return Decision(hit.action, "Matched rule \"${hit.label()}\"", hit.id)
+        if (p != null) return Decision(GuardAction.KEEP, p.second, protectedBy = p.first, score = s)
+        return Decision(action, smartReason(s), score = s)
+    }
+
+    /** (id, reason) of the protection that keeps this message, or null. */
+    private fun protection(ctx: Ctx): Pair<String, String>? = when {
+        settings.protectOtp && ctx.looksLikeOtp -> "otp" to "Protected: looks like a one-time code"
+        settings.protectBank && Bank.looksLikeTransaction(ctx.message.body) -> "bank" to "Protected: bank transaction"
+        settings.protectContacts && ctx.message.senderIsContact -> "contact" to "Protected: saved contact"
+        else -> null
     }
 
     fun matches(rule: Rule, message: GuardMessage): Boolean = matches(rule, Ctx(message))
@@ -227,6 +272,11 @@ class GuardEngine(
     companion object {
         const val MAX_PATTERN_LENGTH = 500
 
+        /** Stored reason for a smart-filter decision, e.g. "Smart filter score 85: kw_high,link_short". */
+        const val SMART_PREFIX = "Smart filter score "
+
+        fun smartReason(s: SpamScore): String = SMART_PREFIX + s.display + ": " + s.spamSignalIds
+
         private val LINK = Regex(
             """(https?://|www\.)\S+|\b[a-z0-9-]+\.(com|net|org|info|xyz|top|ly|io|co|ir|link|click|site|online|me)(/\S*)?\b""",
             RegexOption.IGNORE_CASE
@@ -253,6 +303,7 @@ object Otp {
         RegexOption.IGNORE_CASE
     )
     private val NUMBER = Regex("(?<![0-9])[0-9]{4,8}(?![0-9])")
+    private val DISCOUNT = Regex("(تخفیف|کوپن|discount|coupon|promo ?code)", RegexOption.IGNORE_CASE)
 
     /**
      * Heuristic only. A match does not prove the message is genuine; it only
@@ -260,6 +311,8 @@ object Otp {
      */
     fun looksLikeOtp(body: String): Boolean {
         val n = TextNormalizer.normalize(body)
+        // V1.8: a discount code ("کد تخفیف 5050") is an ad, not a one-time code.
+        if (DISCOUNT.containsMatchIn(n)) return false
         return KEYWORDS.containsMatchIn(n) && NUMBER.containsMatchIn(n)
     }
 

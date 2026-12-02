@@ -61,6 +61,7 @@
     <string name="block_body">New messages from them will be hidden in Spam. Nothing is deleted, and you can undo this in Guard.</string>
     <string name="channel_messages">Messages</string>
     <string name="channel_guard">Guard (hidden messages)</string>
+    <string name="channel_spam_alert">Spam with notification</string>
     <string name="channel_alerts">Alerts and errors</string>
     <string name="combine_all">All conditions (AND)</string>
     <string name="combine_any">Any condition (OR)</string>
@@ -558,4 +559,53 @@ Rules added: %4$d</string>
     <string name="update_up_to_date">SMS Core is up to date.</string>
     <string name="update_check_failed">Could not check for updates. Open Bazaar and try again.</string>
     <string name="update_open_failed">Could not open Bazaar. Update SMS Core from Bazaar instead.</string>
+    <!-- V1.8 complete spam engine -->
+    <string name="action_keep_inbox_silent">Keep in inbox silently</string>
+    <string name="reason_muted_by_rule">Kept silently by rule “%1$s”</string>
+    <string name="signal_learned_spam">looks like messages you marked as spam</string>
+    <string name="smart_learn_history">Learn from my messages</string>
+    <string name="smart_learning">Learning…</string>
+    <string name="smart_model_ready">Learned from %1$d spam and %2$d wanted messages. Learning is on.</string>
+    <string name="smart_model_waiting">Learned from %1$d spam and %2$d wanted messages. It starts helping after 20 of each.</string>
+    <string name="smart_learned_toast">Learned from %1$d new messages in Spam and %2$d new messages from your contacts. Only counts are kept, never text.</string>
+    <string name="smart_nothing_new">Nothing new to learn. Messages it already learned from are not counted again.</string>
+    <!-- V1.7 smart filter -->
+    <string name="smart_title">Smart filter</string>
+    <string name="smart_explainer">Checks messages that no rule matched, on this phone only. High keywords hide silently, Medium keywords hide with a notification, Low keywords stay in the inbox silently. Links, the kind of sender and what it learned from your Mark as spam / Not spam answers can raise the level. Protected messages are never hidden.</string>
+    <string name="smart_off">Off</string>
+    <string name="smart_off_desc">Only your rules decide.</string>
+    <string name="smart_shadow">Preview only</string>
+    <string name="smart_shadow_desc">Hides nothing. \"Simulate on existing messages\" shows what it would hide.</string>
+    <string name="smart_on">On</string>
+    <string name="smart_on_desc">Applies the levels: High to Spam silently, Medium to Spam with a notification, Low to the inbox silently. Nothing is deleted.</string>
+    <string name="smart_reset">Forget what it learned</string>
+    <string name="smart_reset_body">Clears every spam and not-spam answer you gave. Rules and hidden messages stay as they are.</string>
+    <string name="smart_reset_confirm">Forget</string>
+    <plurals name="smart_learned">
+        <item quantity="one">Learned from your answers about %d sender</item>
+        <item quantity="other">Learned from your answers about %d senders</item>
+    </plurals>
+    <string name="action_mark_spam">Mark as spam</string>
+    <string name="marked_spam_toast">Moved to Spam. SMS Core will learn from this.</string>
+    <string name="protect_bank">Never hide bank transactions</string>
+    <string name="protect_bank_desc">Deposit, withdrawal and balance messages without a link stay in the inbox.</string>
+    <string name="protect_off_bank">Rules and the smart filter could then hide real bank transaction messages.</string>
+    <string name="reason_protected_bank">Protected: bank transaction</string>
+    <string name="reason_marked_by_user">Marked as spam by you</string>
+    <string name="reason_smart">Smart filter (score %1$s): %2$s</string>
+    <string name="list_separator">", "</string>
+    <string name="signal_kw_high">strong sale keywords</string>
+    <string name="signal_kw_medium">sale keywords</string>
+    <string name="signal_kw_low">promo wording</string>
+    <string name="signal_link">link</string>
+    <string name="signal_link_personal">link from a personal number</string>
+    <string name="signal_link_short">short link</string>
+    <string name="signal_link_tld">unusual web address</string>
+    <string name="signal_link_ip">link to a bare IP address</string>
+    <string name="signal_phishing_theme">common scam topic with a link</string>
+    <string name="signal_bulk_sender">advertising line</string>
+    <string name="signal_percent">percent discount</string>
+    <string name="signal_emoji">many emoji</string>
+    <string name="signal_promo_personal">sales text from a personal number</string>
+    <string name="signal_sender_spam">you marked this sender as spam before</string>
 </resources>

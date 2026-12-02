@@ -282,7 +282,7 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
                     m, sim = if (multiSim) sims.firstOrNull { it.subscriptionId == m.subscriptionId } else null,
                     onLongClick = { actionsFor = m },
                     onRetry = { retryFor = m },
-                    onRestore = { app.appScope.launch { app.db.release(listOf(m.id)); app.health.count("restored") } },
+                    onRestore = { app.appScope.launch { app.guard.notSpam(m) } },
                     onDownload = {
                         app.appScope.launch {
                             if (!app.mms.download(m.id)) withContext(Dispatchers.Main) {
@@ -323,6 +323,14 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
                 { actionsFor = null; retryFor = m }
             } else null,
             onDelete = { actionsFor = null; confirmDeleteMsg = m },
+            // V1.7: hides the message in Spam and teaches the smart filter about this sender.
+            onMarkSpam = if (m.box.isIncoming && !m.isMms && !m.quarantined) {
+                {
+                    actionsFor = null
+                    app.appScope.launch { app.guard.markSpam(m) }
+                    Toast.makeText(ctx, R.string.marked_spam_toast, Toast.LENGTH_SHORT).show()
+                }
+            } else null,
         )
     }
 
@@ -704,7 +712,7 @@ internal fun Composer(
 @Composable
 private fun MessageActionsDialog(
     m: Message, onDismiss: () -> Unit, onCopy: () -> Unit, onForward: () -> Unit, onShare: () -> Unit,
-    onDetails: () -> Unit, onRetry: (() -> Unit)?, onDelete: () -> Unit,
+    onDetails: () -> Unit, onRetry: (() -> Unit)?, onDelete: () -> Unit, onMarkSpam: (() -> Unit)?,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -717,6 +725,7 @@ private fun MessageActionsDialog(
                 TextButton(onShare) { Text(stringResource(R.string.action_share)) }
                 TextButton(onDetails) { Text(stringResource(R.string.msg_details)) }
                 if (onRetry != null) TextButton(onRetry) { Text(stringResource(R.string.action_retry)) }
+                if (onMarkSpam != null) TextButton(onMarkSpam) { Text(stringResource(R.string.action_mark_spam)) }
                 TextButton(onDelete) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
             }
         },

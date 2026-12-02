@@ -287,12 +287,44 @@ fun guardReason(reason: String): String {
     fun quoted(prefix: String) = if (reason.startsWith("$prefix \"") && reason.endsWith("\"")) reason.substring(prefix.length + 2, reason.length - 1) else null
     quoted("Matched rule")?.let { return stringResource(R.string.reason_matched_rule, it) }
     quoted("Kept by rule")?.let { return stringResource(R.string.reason_kept_by_rule, it) }
+    quoted("Muted by rule")?.let { return stringResource(R.string.reason_muted_by_rule, it) }
+    // V1.7: "Smart filter score 85: kw_high,link_short"
+    if (reason.startsWith(com.smscore.guard.GuardEngine.SMART_PREFIX)) {
+        val rest = reason.removePrefix(com.smscore.guard.GuardEngine.SMART_PREFIX)
+        val score = rest.substringBefore(':').trim()
+        val signals = rest.substringAfter(':', "").split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val labels = signals.map { smartSignalLabel(it) }.joinToString(stringResource(R.string.list_separator))
+        return stringResource(R.string.reason_smart, score, labels)
+    }
     return when (reason) {
         "No rule matched" -> stringResource(R.string.reason_no_match)
         "Guard is off" -> stringResource(R.string.reason_guard_off)
         "Kept because the filter failed" -> stringResource(R.string.reason_filter_failed)
         "Protected: looks like a one-time code" -> stringResource(R.string.reason_protected_otp)
         "Protected: saved contact" -> stringResource(R.string.reason_protected_contact)
+        "Protected: bank transaction" -> stringResource(R.string.reason_protected_bank)
+        com.smscore.app.data.GuardRepository.MARKED_BY_USER -> stringResource(R.string.reason_marked_by_user)
         else -> reason
     }
+}
+
+/** V1.7: readable name of a smart filter signal id. Unknown ids are shown as stored. */
+@Composable
+private fun smartSignalLabel(id: String): String = when (id) {
+    "kw_high" -> stringResource(R.string.signal_kw_high)
+    "kw_medium" -> stringResource(R.string.signal_kw_medium)
+    "kw_low" -> stringResource(R.string.signal_kw_low)
+    "link" -> stringResource(R.string.signal_link)
+    "link_personal" -> stringResource(R.string.signal_link_personal)
+    "link_short" -> stringResource(R.string.signal_link_short)
+    "link_tld" -> stringResource(R.string.signal_link_tld)
+    "link_ip" -> stringResource(R.string.signal_link_ip)
+    "phishing_theme" -> stringResource(R.string.signal_phishing_theme)
+    "bulk_sender" -> stringResource(R.string.signal_bulk_sender)
+    "percent" -> stringResource(R.string.signal_percent)
+    "emoji" -> stringResource(R.string.signal_emoji)
+    "promo_personal" -> stringResource(R.string.signal_promo_personal)
+    "sender_spam" -> stringResource(R.string.signal_sender_spam)
+    "learned_spam" -> stringResource(R.string.signal_learned_spam)
+    else -> id
 }
