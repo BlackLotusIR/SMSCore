@@ -151,7 +151,7 @@ fun RuleEditorScreen(nav: NavController, ruleId: Long) {
                 enabled = valid,
                 onClick = {
                     // Test only this rule, with the user's protection settings. Changes nothing.
-                    val engine = GuardEngine(listOf(rule.copy(enabled = true, id = if (rule.id == 0L) -1 else rule.id)), app.prefs.current.guard.copy(enabled = true))
+                    val engine = GuardEngine(listOf(rule.copy(enabled = true, id = if (rule.id == 0L) -1 else rule.id)), app.prefs.current.guard.copy(enabled = true, smartMode = com.smscore.guard.SmartMode.OFF))
                     testResult = engine.decide(GuardMessage(testSender, testBody, app.contacts.isContact(testSender)), Mode.NEW)
                 },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),

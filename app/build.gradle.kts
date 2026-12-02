@@ -12,8 +12,8 @@ android {
         applicationId = "com.smscore.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 21
-        versionName = "1.6"
+        versionCode = 23
+        versionName = "1.8"
     }
 
     // Test signing key comes from the environment (a GitHub Actions secret in CI), never from the repo.

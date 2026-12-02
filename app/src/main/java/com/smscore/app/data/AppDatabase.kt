@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import com.smscore.guard.Combine
 import com.smscore.guard.GuardAction
 import com.smscore.guard.Rule
+import com.smscore.guard.SenderHistory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -86,6 +87,8 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
         addCategories(db)
         addTrashBatch(db)
         createNicknames(db)
+        createSenderFeedback(db)
+        createLearned(db)
         db.execSQL(
             """CREATE TABLE audit (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -103,6 +106,84 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
         if (oldVersion < 4) addCategories(db)
         if (oldVersion < 5) addTrashBatch(db)
         if (oldVersion < 6) createNicknames(db)
+        if (oldVersion < 7) createSenderFeedback(db)
+        if (oldVersion < 8) createLearned(db)
+    }
+
+    /**
+     * V1.8: which SMS the smart filter already learned from, and as what, so the same message is
+     * never counted twice. Only the SMS id, its receive time and the label; never text.
+     */
+    private fun createLearned(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS learned (sms_id INTEGER PRIMARY KEY, date INTEGER NOT NULL, spam INTEGER NOT NULL)")
+    }
+
+    /** sms id -> (receive time, learned as spam) for the given ids that were learned. */
+    fun learnedLabels(ids: Collection<Long>): Map<Long, Pair<Long, Boolean>> {
+        val out = HashMap<Long, Pair<Long, Boolean>>()
+        ids.distinct().chunked(500).forEach { chunk ->
+            readableDatabase.rawQuery("SELECT sms_id, date, spam FROM learned WHERE sms_id IN (${chunk.joinToString(",")})", null).use { c ->
+                while (c.moveToNext()) out[c.getLong(0)] = c.getLong(1) to (c.getInt(2) != 0)
+            }
+        }
+        return out
+    }
+
+    fun setLearned(smsId: Long, date: Long, spam: Boolean) {
+        writableDatabase.insertWithOnConflict("learned", null, ContentValues().apply {
+            put("sms_id", smsId); put("date", date); put("spam", if (spam) 1 else 0)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun clearLearned() {
+        writableDatabase.delete("learned", null, null)
+    }
+
+    /**
+     * V1.7: the user's spam / not-spam answers per sender, used by the smart filter. Only counts
+     * are kept, keyed like nicknames ([ContactsRepository.nicknameKey]); never message text.
+     */
+    private fun createSenderFeedback(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS sender_feedback (key TEXT PRIMARY KEY, spam INTEGER NOT NULL DEFAULT 0, " +
+                "ham INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)"
+        )
+    }
+
+    fun senderHistory(address: String): SenderHistory = readableDatabase.rawQuery(
+        "SELECT spam, ham FROM sender_feedback WHERE key = ?", arrayOf(ContactsRepository.nicknameKey(address))
+    ).use { c -> if (c.moveToFirst()) SenderHistory(c.getInt(0), c.getInt(1)) else SenderHistory.NONE }
+
+    /** Every sender with feedback, keyed by [ContactsRepository.nicknameKey]. */
+    fun allSenderHistory(): Map<String, SenderHistory> = readableDatabase.rawQuery(
+        "SELECT key, spam, ham FROM sender_feedback", null
+    ).use { c -> buildMap { while (c.moveToNext()) put(c.getString(0), SenderHistory(c.getInt(1), c.getInt(2))) } }
+
+    /** Adds one answer for [address]: [spam] true for "spam", false for "not spam". */
+    fun recordFeedback(address: String, spam: Boolean) {
+        val key = ContactsRepository.nicknameKey(address)
+        val col = if (spam) "spam" else "ham"
+        val now = System.currentTimeMillis()
+        // No UPSERT: Android 10 (minSdk 29) ships SQLite 3.22.
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL("INSERT OR IGNORE INTO sender_feedback (key, spam, ham, updated) VALUES (?, 0, 0, ?)", arrayOf<Any>(key, now))
+            db.execSQL("UPDATE sender_feedback SET $col = $col + 1, updated = ? WHERE key = ?", arrayOf<Any>(now, key))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        changed()
+    }
+
+    fun clearSenderFeedback() {
+        writableDatabase.delete("sender_feedback", null, null)
+        changed()
+    }
+
+    fun senderFeedbackCount(): Int = readableDatabase.rawQuery("SELECT COUNT(*) FROM sender_feedback", null).use {
+        if (it.moveToFirst()) it.getInt(0) else 0
     }
 
     /** V1.1: names the user gives to numbers that are not saved contacts. Keyed by a normalized number. */
@@ -557,6 +638,6 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, "smscore.db", nu
     }
 
     companion object {
-        const val VERSION = 6
+        const val VERSION = 8
     }
 }

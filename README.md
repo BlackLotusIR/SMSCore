@@ -10,15 +10,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Mohs3nb/SMSCore/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Mohs3nb/SMSCore?label=release"></a>
-  <a href="https://github.com/Mohs3nb/SMSCore/actions/workflows/build-apk.yml"><img alt="Build" src="https://github.com/Mohs3nb/SMSCore/actions/workflows/build-apk.yml/badge.svg"></a>
+  <a href="https://github.com/BlackLotusIR/SMSCore/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/BlackLotusIR/SMSCore?label=release"></a>
+  <a href="https://github.com/BlackLotusIR/SMSCore/actions/workflows/build-apk.yml"><img alt="Build" src="https://github.com/BlackLotusIR/SMSCore/actions/workflows/build-apk.yml/badge.svg"></a>
   <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3DDC84">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/Mohs3nb/SMSCore"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/BlackLotusIR/SMSCore"></a>
 </p>
 
 ---
 
-SMS Core replaces your phone's default messaging app (such as Samsung Messages). It keeps every message on your phone, never connects to the internet, and filters spam with **Guard**, a rule engine that runs on the device and explains every decision.
+SMS Core replaces your phone's default messaging app (such as Samsung Messages). It keeps every message on your phone, never connects to the internet, and filters spam with **Guard**: your own rules plus a smart filter that learns from your answers, all running on the device and explaining every decision.
 
 ## Screenshots
 
@@ -45,7 +45,8 @@ SMS Core replaces your phone's default messaging app (such as Samsung Messages).
 | | |
 |---|---|
 | 💬 **Messaging** | Conversations, dual-SIM send with a SIM picker, delivery reports, drafts, pinned and archived chats, categories, search, scheduled messages |
-| 🛡️ **Guard spam filter** | Keyword templates (high, medium and low), custom rules (contains, whole word, regex and more), protection for one-time codes and contacts, simulation on past messages |
+| 🛡️ **Guard spam filter** | Custom rules (contains, whole word, regex and more), keyword templates, protection for one-time codes, bank transactions and contacts, simulation on past messages |
+| 🧠 **Smart filter** | Three levels: High hides silently, Medium hides with a notification, Low stays in the inbox without one. Also weighs links, sender type and scam topics, and learns on the phone from **Mark as spam** / **Not spam**. Starts in preview mode |
 | 🗑️ **Spam and Trash** | Review, restore or permanently delete. Messages deleted together stay grouped |
 | 🔒 **Privacy** | Optional app lock (fingerprint, face or screen lock) with a timer, hidden lock-screen previews, an encrypted backup format |
 | 🔗 **Safe links** | Links and phone numbers are tappable in normal chats (with a confirmation) and plain text in Spam and Trash |
@@ -56,7 +57,7 @@ SMS Core replaces your phone's default messaging app (such as Samsung Messages).
 
 ## Install
 
-1. Download `SMSCore_V<version>-release.apk` from the [latest release](https://github.com/Mohs3nb/SMSCore/releases/latest).
+1. Download `SMSCore_V<version>-release.apk` from the [latest release](https://github.com/BlackLotusIR/SMSCore/releases/latest).
 2. Optionally, check its SHA-256 against the one in the release notes.
 3. Open the file and install it. On Android 13 and later you may need to allow restricted settings once: App info → ⋮ → Allow restricted settings.
 4. Open SMS Core and choose **Set as default SMS app**.
@@ -67,7 +68,7 @@ Persian install and test guide: [`docs/TESTING_FA.md`](docs/TESTING_FA.md)
 
 ## Privacy
 
-SMS Core collects nothing, sends nothing and has no servers. Read the [privacy policy](https://mohs3nb.github.io/SMSCore/privacy.html) and the [security review](docs/SECURITY_REVIEW.md).
+SMS Core collects nothing, sends nothing and has no servers. Read the [privacy policy](https://blacklotusir.github.io/SMSCore/privacy.html) and the [security review](docs/SECURITY_REVIEW.md).
 
 ## Design principles
 
@@ -100,8 +101,18 @@ Rules are evaluated in priority order (top of the list first):
 
 1. Guard off: keep.
 2. Any matching **Keep** / **Keep silently** rule wins (allowlist).
-3. Otherwise the first matching **Hide in Spam** rule applies, **unless** protection keeps it: messages that look like one-time codes, and saved contacts (both on by default, with a warning before turning off).
-4. No match: keep.
+3. Otherwise the first matching **Hide in Spam** rule applies, **unless** protection keeps it: messages that look like one-time codes, bank transactions (an amount and no link), and saved contacts (all on by default, with a warning before turning off).
+4. No rule matched: the **smart filter** decides (if it is on), with the same protections.
+5. Otherwise keep.
+
+### Smart filter
+
+Off, **Preview only** (the default: hides nothing, and the simulation shows what it would hide) or **On**. It gives each message a level:
+
+- **High**: hidden in Spam silently. **Medium**: hidden in Spam with a notification. **Low**: kept in the inbox without a notification.
+- The level comes from the built-in keyword lists (for service senders such as advertising lines, short codes and named senders) and from a score: links (short links, unusual addresses, a link from a personal number), scam topics with a link, advertising lines, percent discounts and what you said about the sender.
+- **Learning on the phone.** Mark as spam, Not spam and deleting from Spam teach a small Naive Bayes model. It stores only hashed counts in a fixed 512 KB file, never message text, numbers or senders, and starts helping after 20 examples of each kind. **Learn from my messages** can teach it from Spam and from your contacts' messages; each message is counted once. **Forget what it learned** clears it.
+- Every hidden message shows why, for example "Smart filter (score 82): link from a personal number, short link".
 
 Conditions: body or sender text (contains, exact, starts/ends with, whole word, wildcard, regex, optional case sensitivity), sender is a contact / short code / alphanumeric ID, looks like OTP, contains a link, received on a given SIM. Each can be negated (NOT) and combined with ALL (AND) or ANY (OR).
 
@@ -133,7 +144,7 @@ CI (`.github/workflows/build-apk.yml`) runs the tests on every push, then builds
 
 ## Contributing
 
-Bug reports and ideas are welcome. Please use the [issue templates](https://github.com/Mohs3nb/SMSCore/issues/new/choose) and read [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
+Bug reports and ideas are welcome. Please use the [issue templates](https://github.com/BlackLotusIR/SMSCore/issues/new/choose) and read [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

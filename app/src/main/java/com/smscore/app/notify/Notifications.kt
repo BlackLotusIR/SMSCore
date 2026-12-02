@@ -170,9 +170,10 @@ class Notifications(
         )
     }
 
-    fun showQuarantined() {
+    /** [channel] from [SpamNotice.channelFor]: the alert channel for "Hide in Spam + notify". */
+    fun showQuarantined(channel: String = CH_GUARD) {
         val n = (context.applicationContext as SmsCoreApp).db.quarantineCount()
-        simple(ID_GUARD, CH_GUARD, context.getString(R.string.notif_guard_title),
+        simple(ID_GUARD, channel, context.getString(R.string.notif_guard_title),
             context.resources.getQuantityString(R.plurals.notif_guard_text, n, n), openApp(screen = MainActivity.SCREEN_SPAM))
     }
 
@@ -233,6 +234,8 @@ class Notifications(
                 listOf(
                     NotificationChannel(CH_MESSAGES, context.getString(R.string.channel_messages), NotificationManager.IMPORTANCE_HIGH),
                     NotificationChannel(CH_GUARD, context.getString(R.string.channel_guard), NotificationManager.IMPORTANCE_LOW),
+                    // V1.8: "Hide in Spam + notify" needs a visible notification (sound and status bar icon).
+                    NotificationChannel(CH_SPAM_ALERT, context.getString(R.string.channel_spam_alert), NotificationManager.IMPORTANCE_DEFAULT),
                     NotificationChannel(CH_ALERTS, context.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_HIGH),
                 )
             )
@@ -240,7 +243,8 @@ class Notifications(
 
         const val ID_ROLE = 9006
         const val CH_MESSAGES = "messages"
-        const val CH_GUARD = "guard"
+        const val CH_GUARD = SpamNotice.CH_GUARD
+        const val CH_SPAM_ALERT = SpamNotice.CH_SPAM_ALERT
         const val CH_ALERTS = "alerts"
         const val ID_GUARD = 9010
         const val ID_STORAGE = 9001

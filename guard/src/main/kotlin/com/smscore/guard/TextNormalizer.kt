@@ -5,6 +5,7 @@ package com.smscore.guard
  *
  * - Arabic Yeh/Kaf/Alef Maksura (ي ك ى) become Persian (ی ک ی).
  * - Hamza-carrying Alef forms (أ إ) become plain Alef; ؤ becomes و.
+ * - Teh Marbuta and Heh with Yeh above (ة ۀ) become Heh (ه), so «هدیة» and «خانۀ» match «هدیه» and «خانه».
  * - Persian (۰-۹) and Arabic-Indic (٠-٩) digits become Latin 0-9.
  * - Arabic diacritics (harakat, tanwin, superscript alef) and tatweel are removed.
  * - Zero-width non-joiner (U+200C) becomes a space, so "می‌شود" and "می شود" match.
@@ -22,6 +23,7 @@ object TextNormalizer {
                 'ك' -> 'ک'           // ك -> ک
                 'أ', 'إ' -> 'ا' // أ إ -> ا
                 'ؤ' -> 'و'           // ؤ -> و
+                'ة', 'ۀ' -> 'ه'      // ة ۀ -> ه (V1.7)
                 in '۰'..'۹' -> '0' + (ch - '۰')
                 in '٠'..'٩' -> '0' + (ch - '٠')
                 '‌' -> ' '                // ZWNJ -> space

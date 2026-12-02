@@ -92,7 +92,7 @@ class Health(context: Context) {
             "received", "saved", "receive_error", "journal_error", "journal_cleanup_error",
             "received_locked", "saved_locked", "locked_filtered",
             "recovered", "journal_reconciled", "recovery_failed",
-            "guard_quarantined", "guard_kept", "guard_protected", "guard_error", "restored", "spam_deleted", "trashed", "trash_restored", "trash_purged", "trash_restore_failed",
+            "guard_quarantined", "guard_kept", "guard_protected", "guard_error", "smart_quarantined", "smart_muted", "smart_would_hide", "marked_spam", "smart_model_error", "restored", "spam_deleted", "trashed", "trash_restored", "trash_purged", "trash_restore_failed",
             "scheduled_created", "scheduled_sent", "scheduled_failed", "scheduled_missed", "app_unlocked", "crash",
             "send_requested", "send_confirmed", "send_failed", "send_partial_failed", "send_error",
             "send_status_error", "delivered", "delivery_failed",
