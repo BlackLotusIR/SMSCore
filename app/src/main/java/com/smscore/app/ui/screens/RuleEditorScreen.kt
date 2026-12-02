@@ -1,5 +1,6 @@
 package com.smscore.app.ui.screens
 
+import com.smscore.app.ui.components.guardReason
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -157,7 +158,7 @@ fun RuleEditorScreen(nav: NavController, ruleId: Long) {
             ) { Text(stringResource(R.string.rule_test_run)) }
             testResult?.let { d ->
                 Text(
-                    (if (d.quarantined) stringResource(R.string.result_would_hide) else stringResource(R.string.result_would_keep)) + " — " + d.reason,
+                    (if (d.quarantined) stringResource(R.string.result_would_hide) else stringResource(R.string.result_would_keep)) + " — " + guardReason(d.reason),
                     color = if (d.quarantined) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )

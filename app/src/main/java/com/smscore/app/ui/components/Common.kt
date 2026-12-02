@@ -1,5 +1,7 @@
 package com.smscore.app.ui.components
 
+import com.smscore.app.R
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Person
 import android.net.Uri
@@ -28,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -93,6 +96,31 @@ internal fun initialsOf(name: String): String? {
     val latin = { c: Char -> c in 'A'..'Z' || c in 'a'..'z' }
     return if (second != null && latin(first) && latin(second)) "${first.uppercaseChar()}${second.uppercaseChar()}"
     else first.uppercase()
+}
+
+/**
+ * V1.6: the avatar of a selected row, like Samsung Messages: the whole avatar becomes a filled
+ * circle in the accent color with a white check mark, instead of a small badge over the photo.
+ */
+@Composable
+fun SelectedAvatar(size: Dp = 44.dp, modifier: Modifier = Modifier) {
+    Box(modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+        androidx.compose.material3.Icon(
+            androidx.compose.material.icons.Icons.Filled.Check, null,
+            tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(size * 0.55f),
+        )
+    }
+}
+
+/** A row's avatar that turns into [SelectedAvatar] while the row is selected. */
+@Composable
+fun SelectableAvatar(
+    selected: Boolean, name: String, photo: Uri?, size: Dp = 44.dp,
+    named: Boolean = true, group: Boolean = false,
+) {
+    androidx.compose.animation.Crossfade(selected, label = "avatar") { isSel ->
+        if (isSel) SelectedAvatar(size) else Avatar(name, photo, size = size, named = named, group = group)
+    }
 }
 
 @Composable
@@ -252,3 +280,19 @@ fun androidx.compose.ui.text.TextStyle.forContent(text: CharSequence): androidx.
         textAlign = androidx.compose.ui.text.style.TextAlign.Start,
     )
 )
+
+/** V1.6: Guard reasons are stored in English; show them in the app's language. Unknown text is shown as stored. */
+@Composable
+fun guardReason(reason: String): String {
+    fun quoted(prefix: String) = if (reason.startsWith("$prefix \"") && reason.endsWith("\"")) reason.substring(prefix.length + 2, reason.length - 1) else null
+    quoted("Matched rule")?.let { return stringResource(R.string.reason_matched_rule, it) }
+    quoted("Kept by rule")?.let { return stringResource(R.string.reason_kept_by_rule, it) }
+    return when (reason) {
+        "No rule matched" -> stringResource(R.string.reason_no_match)
+        "Guard is off" -> stringResource(R.string.reason_guard_off)
+        "Kept because the filter failed" -> stringResource(R.string.reason_filter_failed)
+        "Protected: looks like a one-time code" -> stringResource(R.string.reason_protected_otp)
+        "Protected: saved contact" -> stringResource(R.string.reason_protected_contact)
+        else -> reason
+    }
+}

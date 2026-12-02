@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.DeleteForever
@@ -55,7 +53,6 @@ import com.smscore.app.ui.components.CardItem
 import com.smscore.app.ui.components.InfoCard
 import com.smscore.app.ui.components.LargeTitleList
 import com.smscore.app.ui.components.app
-import com.smscore.app.ui.components.cardColor
 import com.smscore.app.ui.components.fullTime
 import com.smscore.app.ui.components.live
 import com.smscore.app.ui.components.shortTime
@@ -83,6 +80,8 @@ fun TrashScreen(nav: NavController) {
     var purgeAsk by remember { mutableStateOf<List<TrashRow>?>(null) }
     var menu by remember { mutableStateOf(false) }
     val selecting = selected.isNotEmpty()
+    // V1.6: Back first cancels the selection (like Samsung Messages) instead of leaving the screen or the app.
+    androidx.activity.compose.BackHandler(enabled = selecting) { selected = emptySet() }
     fun toggle(id: String) { selected = if (id in selected) selected - id else selected + id }
     fun chosen() = list.filter { it.key in selected }.flatMap { it.rows }
     fun toast(text: String) = android.os.Handler(android.os.Looper.getMainLooper()).post { Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show() }
@@ -139,13 +138,7 @@ fun TrashScreen(nav: NavController) {
                         .padding(horizontal = 18.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
-                    Box {
-                        Avatar(t.name, null, size = 46.dp)
-                        if (isSel) Icon(
-                            Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.align(Alignment.BottomEnd).size(20.dp).background(cardColor, CircleShape),
-                        )
-                    }
+                    com.smscore.app.ui.components.SelectableAvatar(isSel, t.name, null, size = 46.dp)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

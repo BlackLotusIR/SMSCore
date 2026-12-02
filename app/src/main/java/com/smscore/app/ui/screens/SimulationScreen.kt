@@ -1,5 +1,6 @@
 package com.smscore.app.ui.screens
 
+import com.smscore.app.ui.components.guardReason
 import com.smscore.app.ui.components.oneLine
 import com.smscore.app.ui.components.forContent
 import androidx.compose.foundation.layout.Column
@@ -132,7 +133,7 @@ private fun SimRow(s: SimulatedItem<Message>, time: String) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(app.contacts.lookup(s.item.address).displayName + " · " + time, style = MaterialTheme.typography.titleSmall)
         Text(s.item.body.oneLine(), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.forContent(s.item.body))
-        Text(s.decision.reason, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+        Text(guardReason(s.decision.reason), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
     }
     HorizontalDivider()
 }

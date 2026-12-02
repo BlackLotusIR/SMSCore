@@ -294,8 +294,104 @@ class SmsRepository(
 
     // ---------------------------------------------------------------- writing
 
-    fun threadIdFor(addresses: Collection<String>): Long =
-        Telephony.Threads.getOrCreateThreadId(context, addresses.toSet())
+    /**
+     * V1.6: the existing one-to-one conversation with [address], or -1. Never creates one: on the owner's
+     * phone getOrCreateThreadId gave two different new numbers the same conversation.
+     */
+    fun existingThreadFor(address: String): Long =
+        conversations().firstOrNull { c -> c.addresses.isNotEmpty() && com.smscore.guard.ThreadSplit.onlyNumber(c.addresses, address) }
+            ?.threadId ?: -1L
+
+    /** V1.6: the addresses of every SMS in a conversation (one entry per message). */
+    fun smsAddresses(threadId: Long): List<String> = runCatching {
+        resolver.query(
+            Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms.ADDRESS),
+            "${Telephony.Sms.THREAD_ID} = ?", arrayOf(threadId.toString()), null
+        )?.use { c -> buildList { while (c.moveToNext()) add(c.getString(0).orEmpty()) } }.orEmpty()
+    }.getOrDefault(emptyList())
+
+    private fun hasMms(threadId: Long): Boolean = runCatching {
+        resolver.query(
+            Telephony.Mms.CONTENT_URI, arrayOf(Telephony.Mms._ID),
+            "${Telephony.Mms.THREAD_ID} = ?", arrayOf(threadId.toString()), null
+        )?.use { it.count > 0 } ?: false
+    }.getOrDefault(true) // unsure: treat as a group, never offer to separate
+
+    /** V1.6: the different numbers of a one-to-one conversation that holds messages of several numbers, else empty. */
+    fun mixedNumbers(threadId: Long): List<String> {
+        if (!canRead() || threadId <= 0) return emptyList()
+        val addresses = smsAddresses(threadId)
+        return if (com.smscore.guard.ThreadSplit.isMixed(addresses, hasMms(threadId))) com.smscore.guard.ThreadSplit.distinctNumbers(addresses) else emptyList()
+    }
+
+    /** Result of [separateByNumber]: [moved] SMS now sit in [conversations] one-to-one conversations. */
+    data class SeparateResult(val moved: Int, val conversations: Int, val complete: Boolean)
+
+    /**
+     * V1.6: repairs a conversation that mixes several numbers (see [mixedNumbers]). Each SMS is copied
+     * without a conversation id, so the SMS store files it under its own number, and the original is
+     * deleted only after its copy is saved (save first, delete second). Messages hidden by Guard
+     * ([skipIds]) stay where they are. Stops, removing the copy it just made, if the store puts two
+     * numbers into the same conversation again.
+     */
+    fun separateByNumber(threadId: Long, skipIds: Set<Long>): SeparateResult {
+        val numbers = mixedNumbers(threadId)
+        if (numbers.size < 2) return SeparateResult(0, 0, true)
+        data class Row(val id: Long, val values: ContentValues, val group: Int)
+        val rows = ArrayList<Row>()
+        runCatching {
+            resolver.query(
+                Telephony.Sms.CONTENT_URI,
+                arrayOf(
+                    Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.TYPE, Telephony.Sms.DATE,
+                    Telephony.Sms.DATE_SENT, Telephony.Sms.READ, Telephony.Sms.SEEN, Telephony.Sms.STATUS,
+                    Telephony.Sms.SUBSCRIPTION_ID, Telephony.Sms.ERROR_CODE,
+                ),
+                "${Telephony.Sms.THREAD_ID} = ?", arrayOf(threadId.toString()), "${Telephony.Sms.DATE} ASC"
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getLong(0)
+                    if (id in skipIds) continue
+                    val address = c.getString(1).orEmpty()
+                    val sub = c.getInt(9)
+                    rows += Row(id, ContentValues().apply {
+                        put(Telephony.Sms.ADDRESS, address)
+                        put(Telephony.Sms.BODY, c.getString(2).orEmpty())
+                        put(Telephony.Sms.TYPE, c.getInt(3))
+                        put(Telephony.Sms.DATE, c.getLong(4))
+                        put(Telephony.Sms.DATE_SENT, c.getLong(5))
+                        put(Telephony.Sms.READ, c.getInt(6))
+                        put(Telephony.Sms.SEEN, c.getInt(7))
+                        put(Telephony.Sms.STATUS, c.getInt(8))
+                        if (sub >= 0) put(Telephony.Sms.SUBSCRIPTION_ID, sub)
+                        put(Telephony.Sms.ERROR_CODE, c.getInt(10))
+                    }, com.smscore.guard.ThreadSplit.groupOf(address, numbers))
+                }
+            }
+        }.onFailure { Log.w(TAG, "separate read failed: ${it.javaClass.simpleName}") }
+        val landing = HashMap<Int, Long>() // number index -> conversation its copies went to
+        var moved = 0
+        for (row in rows) {
+            if (row.group < 0) continue
+            val copy = runCatching { resolver.insert(Telephony.Sms.CONTENT_URI, row.values) }.getOrNull() ?: break
+            val landed = sms(ContentUris.parseId(copy))?.threadId ?: -1L
+            val other = landing.entries.firstOrNull { it.key != row.group && it.value == landed }
+            if (landed <= 0 || other != null) {
+                // The store merged two numbers again (or lost the copy): undo this copy and stop.
+                runCatching { resolver.delete(copy, null, null) }
+                Log.w(TAG, "separate stopped: numbers share a conversation")
+                return SeparateResult(moved, landing.values.toSet().size, false)
+            }
+            landing[row.group] = landed
+            if (landed == threadId) { // the store kept this number here: the copy is a duplicate, drop it
+                runCatching { resolver.delete(copy, null, null) }
+                continue
+            }
+            if (deleteSms(row.id)) moved++ else { runCatching { resolver.delete(copy, null, null) }; break }
+        }
+        val complete = com.smscore.guard.ThreadSplit.landedSeparately(landing.mapKeys { numbers[it.key] }) && landing.size == numbers.size
+        return SeparateResult(moved, landing.values.toSet().size, complete && mixedNumbers(threadId).isEmpty())
+    }
 
     fun insertIncoming(address: String, body: String, date: Long, dateSent: Long, subId: Int, read: Boolean = false): Uri? =
         insertIncoming(resolver, address, body, date, dateSent, subId, read)

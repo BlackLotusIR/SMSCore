@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.outlined.Message
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PushPin
@@ -75,7 +74,6 @@ import com.smscore.app.ui.components.PillChip
 import com.smscore.app.ui.components.PillIconChip
 import com.smscore.app.ui.components.PillNavClearance
 import com.smscore.app.ui.components.RoundFab
-import com.smscore.app.ui.components.cardColor
 import com.smscore.app.ui.components.DefaultAppCard
 import com.smscore.app.ui.components.InfoCard
 import com.smscore.app.ui.components.app
@@ -97,6 +95,8 @@ fun ConversationsScreen(nav: NavController, archived: Boolean) {
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmBlock by remember { mutableStateOf(false) }
     val selecting = selected.isNotEmpty()
+    // V1.6: Back first cancels the selection (like Samsung Messages) instead of leaving the screen or the app.
+    androidx.activity.compose.BackHandler(enabled = selecting) { selected = emptySet() }
     val chosen = list.filter { it.threadId in selected }
 
     // Capture the selection now: the block runs later, after the selection is cleared.
@@ -328,16 +328,11 @@ private fun ConversationRow(c: Conversation, selected: Boolean, time: String, on
             .padding(horizontal = 16.dp, vertical = 11.dp), // V1.3: denser, like Samsung Messages
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box {
-            Avatar(
-                c.title, c.recipients.firstOrNull()?.photoUri.takeIf { !c.isGroup }, size = 46.dp,
-                named = c.recipients.firstOrNull()?.hasName == true, group = c.isGroup,
-            )
-            if (selected) Icon(
-                Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.align(Alignment.BottomEnd).size(20.dp).background(cardColor, shape = androidx.compose.foundation.shape.CircleShape),
-            )
-        }
+        // V1.6: a selected row shows a check circle in place of the avatar, like Samsung Messages.
+        com.smscore.app.ui.components.SelectableAvatar(
+            selected, c.title, c.recipients.firstOrNull()?.photoUri.takeIf { !c.isGroup }, size = 46.dp,
+            named = c.recipients.firstOrNull()?.hasName == true, group = c.isGroup,
+        )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

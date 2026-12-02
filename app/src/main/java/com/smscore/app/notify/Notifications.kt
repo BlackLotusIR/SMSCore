@@ -63,7 +63,7 @@ class Notifications(
     }
 
     /** Shows (or refreshes) the notification for a conversation's unread, non-hidden messages. */
-    fun showConversation(threadId: Long) {
+    fun showConversation(threadId: Long, silent: Boolean = false) {
         if (threadId <= 0) return
         val app = context.applicationContext as SmsCoreApp
         val unread = app.sms.messages(threadId, limit = 30).filter { it.box.isIncoming && !it.read && !it.quarantined }
@@ -82,6 +82,7 @@ class Notifications(
             .setShowWhen(true)
             .setWhen(last.date)
             .setNumber(unread.size)
+            .setOnlyAlertOnce(silent)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(
                 Notification.Builder(context, CH_MESSAGES)
@@ -137,6 +138,22 @@ class Notifications(
     }
 
     fun cancel(threadId: Long) = runCatching { nm.cancel(threadId.toInt()) }
+
+    /**
+     * V1.6: after messages are deleted. A conversation's notification is removed when nothing unread is
+     * left, or quietly updated otherwise; one the user already dismissed is not shown again. The
+     * launcher badge counts these notifications, so it clears with them. The Spam notice goes once
+     * Spam is empty.
+     */
+    fun refreshAfterDelete(threadIds: Collection<Long>) {
+        val active = runCatching { nm.activeNotifications.map { it.id }.toSet() }.getOrNull()
+        for (id in threadIds) {
+            if (active != null && id.toInt() !in active) continue
+            runCatching { showConversation(id, silent = true) }.onFailure { cancel(id) }
+        }
+        val app = context.applicationContext as SmsCoreApp
+        if (runCatching { app.db.quarantineCount() }.getOrDefault(-1) == 0) runCatching { nm.cancel(ID_GUARD) }
+    }
 
     private fun simple(id: Int, channel: String, title: String, text: String, intent: PendingIntent = openApp()) {
         post(

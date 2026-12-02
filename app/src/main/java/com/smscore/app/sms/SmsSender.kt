@@ -81,13 +81,20 @@ class SmsSender(
 
         // V1.4: each recipient gets the SMS in its own one-to-one conversation (replies arrive there too).
         // V1.3 and older filed every copy under one shared multi-recipient thread, shown as "Unknown".
+        // V1.6: no conversation id is passed. The SMS store files the message by its address, exactly as
+        // it files received SMS. Up to V1.5 the id came from getOrCreateThreadId, which on the owner's
+        // phone gave two different new numbers the same conversation, so a second "new message" was
+        // merged with the first and every later reply went to both.
         var submitted = 0
         var lastError: SendError? = null
         var lastThread = -1L
         for (address in recipients) {
-            val threadId = runCatching { sms.threadIdFor(listOf(address)) }.getOrDefault(-1L)
-            val uri = sms.insertOutgoing(address, body, sub, threadId, prefs.current.deliveryReports)
+            val uri = sms.insertOutgoing(address, body, sub, threadId = -1L, expectDelivery = prefs.current.deliveryReports)
             if (uri == null) { lastError = SendError.STORAGE; health.error("send_error", "outbox insert failed"); continue }
+            val threadId = sms.sms(android.content.ContentUris.parseId(uri))?.threadId ?: -1L
+            if (threadId > 0 && !com.smscore.guard.ThreadSplit.onlyNumber(sms.smsAddresses(threadId), address)) {
+                health.error("thread_mixed", "store filed a new SMS with another number") // shown in Diagnostics, no numbers
+            }
             if (submit(uri, address, body, sub)) submitted++ else lastError = SendError.PLATFORM
             if (threadId > 0) { db.setPreferredSub(threadId, sub); lastThread = threadId }
         }

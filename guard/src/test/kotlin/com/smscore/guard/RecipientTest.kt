@@ -12,7 +12,7 @@ class RecipientTest {
     @Test fun persianDigits() = assertEquals("09121234567", r("۰۹۱۲۱۲۳۴۵۶۷"))
     @Test fun shortCode() = assertEquals("3000123", r("3000123"))
     @Test fun serviceCode() = assertEquals("*4444#", r("*4444#"))
-    @Test fun lettersRejected() = assertNull(r("hhehd"))
+    @Test fun lettersRejected() = assertNull(r("abcde"))
     @Test fun mixedRejected() = assertNull(r("0912abc4567"))
     @Test fun tooShort() = assertNull(r("12"))
     @Test fun tooLong() = assertNull(r("123456789012345678"))

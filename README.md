@@ -52,6 +52,7 @@ SMS Core replaces your phone's default messaging app (such as Samsung Messages).
 | 🖼️ **MMS** | Receive, view and send pictures; optional group MMS |
 | 🩺 **Diagnostics** | Counters and a self-test, shareable without any message text or numbers |
 | 👤 **Names** | Give unsaved numbers a name inside the app, or add them to Contacts |
+| ⬆️ **Updates** | When installed from Cafe Bazaar, asks the Bazaar app on the phone for a newer version (Settings → Updates). SMS Core itself still has no internet permission |
 
 ## Install
 

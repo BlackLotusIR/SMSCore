@@ -62,5 +62,5 @@ Nothing was found that exposes message content to other apps or the network.
 
 ## Status at V1.0
 - On-device probing with `adb shell am start` / `am broadcast` against the exported components (should all be rejected or harmless).
-- ~~First device test of the release APK~~: done on V0.9.3 by the owner ("seems all is ok"); V1.0 ships it.
+- ~~First device test of the release APK~~: done on V0.9.3 by the owner, with no problems found; V1.0 ships it.
 - On-device `adb` probing was not done before V1.0. The code review covers these paths; it stays a follow-up.

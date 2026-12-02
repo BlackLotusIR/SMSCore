@@ -41,6 +41,21 @@ import com.smscore.app.ui.components.SectionHeader
 import com.smscore.app.ui.components.SwitchBackButton
 import com.smscore.app.ui.components.app
 import com.smscore.app.ui.components.live
+import com.smscore.app.update.AppUpdater
+import com.smscore.app.update.AutoUpdateStatus
+import com.smscore.app.update.UpdateDialog
+import com.smscore.app.update.UpdatePolicy
+import com.smscore.app.update.UpdateStatus
+import com.smscore.app.update.startUpdate
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -162,6 +177,7 @@ fun SettingsScreen(nav: NavController) {
                 }
             }
         }
+        item { UpdatesCard(s.checkUpdates) }
         item {
             CardLabel(stringResource(R.string.settings_advanced))
             CardGroup {
@@ -177,6 +193,57 @@ fun SettingsScreen(nav: NavController) {
             )
         }
     }
+}
+
+/** In-app updates through Bazaar. Only shows the update controls when Bazaar is installed. */
+@Composable
+private fun UpdatesCard(checkOnStart: Boolean) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val hasBazaar = remember { AppUpdater.isBazaarInstalled(ctx) }
+    var checking by remember { mutableStateOf(false) }
+    var found by remember { mutableStateOf<UpdateStatus?>(null) }
+    var auto by remember { mutableStateOf<AutoUpdateStatus?>(null) }
+    // Re-read when the screen comes back, e.g. after turning on auto-update in Bazaar.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(hasBazaar) {
+        if (!hasBazaar) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { auto = AppUpdater.autoUpdateStatus(ctx) }
+    }
+
+    CardLabel(stringResource(R.string.settings_updates))
+    CardGroup {
+        if (!hasBazaar) {
+            CardRow(stringResource(R.string.settings_updates_no_bazaar), stringResource(R.string.settings_updates_desc))
+        } else {
+            SettingLink(stringResource(if (checking) R.string.settings_update_checking else R.string.settings_update_check)) {
+                if (checking) return@SettingLink
+                checking = true
+                scope.launch {
+                    val st = AppUpdater.check(ctx)
+                    checking = false
+                    if (UpdatePolicy.shouldPrompt(st)) found = st
+                    else android.widget.Toast.makeText(ctx, when (st) {
+                        UpdateStatus.UP_TO_DATE -> R.string.update_up_to_date
+                        UpdateStatus.NO_BAZAAR -> R.string.settings_updates_no_bazaar
+                        else -> R.string.update_check_failed
+                    }, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+            ToggleRow(stringResource(R.string.settings_update_on_start), stringResource(R.string.settings_updates_desc), checkOnStart) { on ->
+                app.prefs.update { it.copy(checkUpdates = on) }
+            }
+            when (auto) {
+                AutoUpdateStatus.ENABLED -> CardRow(stringResource(R.string.settings_auto_update), stringResource(R.string.settings_auto_update_on))
+                AutoUpdateStatus.DISABLED -> SettingLink(stringResource(R.string.settings_auto_update_enable)) {
+                    if (!AppUpdater.enableAutoUpdate(ctx)) android.widget.Toast.makeText(ctx, R.string.update_open_failed, android.widget.Toast.LENGTH_LONG).show()
+                }
+                AutoUpdateStatus.NOT_SUPPORTED -> CardRow(stringResource(R.string.settings_auto_update), stringResource(R.string.settings_auto_update_unsupported))
+                null -> Unit
+            }
+        }
+    }
+    found?.let { st -> UpdateDialog(st, onUpdate = { found = null; startUpdate(ctx, st) }, onLater = { found = null }) }
 }
 
 @Composable

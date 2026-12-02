@@ -8,6 +8,13 @@
     <string name="nickname_title">Name for this number</string>
     <string name="nickname_label">Name</string>
     <string name="nickname_note">Shown only in SMS Core, and kept in its backups. To show the name in other apps too, add the number to Contacts.</string>
+    <string name="reason_matched_rule">Matched rule “%1$s”</string>
+    <string name="reason_kept_by_rule">Kept by rule “%1$s”</string>
+    <string name="reason_no_match">No rule matched</string>
+    <string name="reason_guard_off">Guard is off</string>
+    <string name="reason_filter_failed">Kept because the filter failed</string>
+    <string name="reason_protected_otp">Protected: looks like a one-time code</string>
+    <string name="reason_protected_contact">Protected: saved contact</string>
     <string name="tab_messages">Messages</string>
     <string name="tab_guard">Guard</string>
     <string name="tab_spam">Spam</string>
@@ -79,8 +86,8 @@
     <string name="default_set">Set as default</string>
     <string name="default_switch_back">Open default apps / switch back</string>
     <string name="delete_message_title">Delete this message?</string>
-    <string name="delete_message_body">A text message moves to Trash, where you can restore it. A picture message (MMS) is deleted permanently.</string>
-    <string name="delete_threads_body">Text messages move to Trash, where you can restore them. Picture messages (MMS) in it are deleted permanently. To only hide a conversation, use Archive.</string>
+    <string name="delete_message_body">Moves to Trash. A picture message (MMS) is deleted for good.</string>
+    <string name="delete_threads_body">Text messages move to Trash. Picture messages (MMS) are deleted for good.</string>
     <string name="detail_error">Error code</string>
     <string name="detail_from">From</string>
     <string name="detail_to">To</string>
@@ -264,6 +271,13 @@
     <string name="theme_light">Light</string>
     <string name="theme_system">System</string>
     <string name="thread_hide_hidden">Hide messages hidden by Guard</string>
+    <string name="thread_mixed_title">Messages to different people</string>
+    <string name="thread_mixed_body">This conversation holds separate messages to %d numbers. A reply here goes to all of them.</string>
+    <string name="action_separate">Separate</string>
+    <string name="separate_title">Separate this conversation?</string>
+    <string name="separate_body">Each of the %d numbers gets its own conversation. No message is deleted.</string>
+    <string name="separate_done">Separated into %d conversations</string>
+    <string name="separate_failed">Could not separate every message. No message was lost.</string>
     <string name="notif_role_lost_title">SMS Core is no longer the default SMS app</string>
     <string name="notif_role_lost_text">New messages now go to another app. Messages already saved are untouched. Tap to set SMS Core as default again.</string>
     <string name="restricted_link">Android says “App was denied access”?</string>
@@ -362,7 +376,7 @@ Rules added: %4$d</string>
     <string name="action_empty_spam">Empty Spam</string>
     <string name="action_delete_forever">Delete permanently</string>
     <string name="spam_info_body2">These messages are still stored on the phone. Tap one to restore it. Long-press to select several, then restore or delete them.</string>
-    <string name="spam_delete_body">They move to Trash. You can restore them from there until you empty Trash. Nothing is removed automatically.</string>
+    <string name="spam_delete_body">They move to Trash, where you can restore them.</string>
     <string name="spam_last_backup">Last backup: %1$s</string>
     <string name="spam_no_backup">No backup made yet.</string>
     <string name="spam_open_backup">Back up first</string>
@@ -523,4 +537,25 @@ Rules added: %4$d</string>
         <item quantity="one">%d message from one conversation</item>
         <item quantity="other">%d messages from one conversation</item>
     </plurals>
+
+    <!-- In-app updates through Bazaar -->
+    <string name="settings_updates">Updates</string>
+    <string name="settings_updates_desc">Asks the Bazaar app on this phone. SMS Core itself never goes online; Bazaar does the download.</string>
+    <string name="settings_updates_no_bazaar">Bazaar is not installed, so SMS Core cannot check for updates.</string>
+    <string name="settings_update_check">Check for updates</string>
+    <string name="settings_update_checking">Checking…</string>
+    <string name="settings_update_on_start">Check when the app opens</string>
+    <string name="settings_auto_update">Automatic updates</string>
+    <string name="settings_auto_update_on">On. Bazaar installs new versions of SMS Core every day.</string>
+    <string name="settings_auto_update_enable">Turn on automatic updates in Bazaar</string>
+    <string name="settings_auto_update_unsupported">Needs Bazaar 26.2.0 or newer.</string>
+    <string name="update_title">New version of SMS Core</string>
+    <string name="update_available_body">A new version is available on Bazaar. Update now? Your messages and settings are kept.</string>
+    <string name="update_downloaded_body">Bazaar has already downloaded the new version, but it was not installed. Install it now? Your messages and settings are kept.</string>
+    <string name="update_now">Update</string>
+    <string name="update_install">Install</string>
+    <string name="update_later">Later</string>
+    <string name="update_up_to_date">SMS Core is up to date.</string>
+    <string name="update_check_failed">Could not check for updates. Open Bazaar and try again.</string>
+    <string name="update_open_failed">Could not open Bazaar. Update SMS Core from Bazaar instead.</string>
 </resources>

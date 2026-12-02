@@ -102,6 +102,7 @@ class SmsCoreApp : Application() {
                 }
             }
             notifications = Notifications(this, contacts, prefs, health)
+            trash.onConversationsChanged = { ids -> notifications.refreshAfterDelete(ids) }
             sender = SmsSender(this, sms, db, prefs, health)
             journal = RecoveryJournal(java.io.File(filesDir, "recovery"))
             backup = BackupRepository(this, db, prefs, sms, health)

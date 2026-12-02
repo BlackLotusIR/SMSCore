@@ -222,7 +222,8 @@ fun NewConversationScreen(nav: NavController, initialTo: List<String>, initialBo
         val subId = effectiveSub
         scope.launch {
             val threadId = withContext(Dispatchers.IO) {
-                val t = runCatching { app.sms.threadIdFor(to) }.getOrDefault(-1L)
+                // V1.6: only look up an existing one-to-one conversation; never create one here (see SmsSender).
+                val t = if (to.size == 1) runCatching { app.sms.existingThreadFor(to[0]) }.getOrDefault(-1L) else -1L
                 app.scheduler.schedule(t, to, text, subId, due)
                 // A brand-new conversation has no messages yet, so open the Scheduled list instead.
                 if (t > 0 && app.sms.conversation(t) != null) t else -1L
