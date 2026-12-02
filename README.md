@@ -25,13 +25,13 @@ SMS Core replaces your phone's default messaging app (such as Samsung Messages).
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/1_inbox.png" width="200" alt="Inbox"><br><sub><b>Inbox</b><br>Conversations, pinned chats and unread filter</sub></td>
-    <td align="center"><img src="docs/screenshots/2_spam.png" width="200" alt="Spam"><br><sub><b>Spam</b><br>Hidden messages you can review or restore</sub></td>
-    <td align="center"><img src="docs/screenshots/3_guard.png" width="200" alt="Guard"><br><sub><b>Guard</b><br>Protections and readable spam rules</sub></td>
-    <td align="center"><img src="docs/screenshots/4_settings.png" width="200" alt="Settings"><br><sub><b>Settings</b><br>SIM, sending and MMS options</sub></td>
+    <td align="center"><img src="docs/screenshots/2_spam.png" width="200" alt="Spam"><br><sub><b>Spam</b><br>Hidden, not deleted, with the reason for each message</sub></td>
+    <td align="center"><img src="docs/screenshots/3_smart_filter.png" width="200" alt="Smart filter"><br><sub><b>Smart filter</b><br>Off, Preview only or On, and it learns from your answers</sub></td>
+    <td align="center"><img src="docs/screenshots/4_mark_as_spam.png" width="200" alt="Mark as spam"><br><sub><b>Mark as spam</b><br>Long-press a message to move it to Spam</sub></td>
   </tr>
 </table>
 
-<p align="center"><sub>Shown in Persian (right-to-left). The app is also fully available in English.</sub></p>
+<p align="center"><sub>Shown in English. The app is also fully available in Persian (right-to-left). All names, numbers and messages are made up.</sub></p>
 
 ## Why SMS Core
 
