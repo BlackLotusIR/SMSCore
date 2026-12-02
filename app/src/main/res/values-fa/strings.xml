@@ -7,6 +7,13 @@
     <string name="nickname_title">نام برای این شماره</string>
     <string name="nickname_label">نام</string>
     <string name="nickname_note">فقط در SMS Core نمایش داده می‌شود و در پشتیبان آن ذخیره می‌شود. برای نمایش در برنامه‌های دیگر، شماره را به مخاطبین اضافه کنید.</string>
+    <string name="reason_matched_rule">قانون «%1$s»</string>
+    <string name="reason_kept_by_rule">نگه‌داشته‌شده با قانون «%1$s»</string>
+    <string name="reason_no_match">هیچ قانونی منطبق نبود</string>
+    <string name="reason_guard_off">محافظ خاموش است</string>
+    <string name="reason_filter_failed">نگه‌داشته شد چون فیلتر خطا داشت</string>
+    <string name="reason_protected_otp">محافظت‌شده: شبیه رمز یکبار مصرف</string>
+    <string name="reason_protected_contact">محافظت‌شده: مخاطب ذخیره‌شده</string>
     <string name="tab_messages">پیام‌ها</string>
     <string name="tab_guard">محافظ</string>
     <string name="tab_spam">هرزنامه</string>
@@ -78,8 +85,8 @@
     <string name="default_set">تنظیم به‌عنوان پیش‌فرض</string>
     <string name="default_switch_back">برنامه‌های پیش‌فرض / بازگشت</string>
     <string name="delete_message_title">این پیام حذف شود؟</string>
-    <string name="delete_message_body">پیام متنی به سطل زباله منتقل می‌شود و قابل بازگرداندن است. پیام تصویری (MMS) برای همیشه حذف می‌شود.</string>
-    <string name="delete_threads_body">پیام‌های متنی به سطل زباله منتقل می‌شوند و قابل بازگرداندن هستند. پیام‌های تصویری (MMS) آن برای همیشه حذف می‌شوند. برای فقط پنهان کردن، از «بایگانی» استفاده کنید.</string>
+    <string name="delete_message_body">به سطل زباله می‌رود. پیام تصویری (MMS) برای همیشه حذف می‌شود.</string>
+    <string name="delete_threads_body">پیام‌های متنی به سطل زباله می‌روند. پیام‌های تصویری (MMS) برای همیشه حذف می‌شوند.</string>
     <string name="detail_error">کد خطا</string>
     <string name="detail_from">از</string>
     <string name="detail_to">به</string>
@@ -263,6 +270,13 @@
     <string name="theme_light">روشن</string>
     <string name="theme_system">سیستم</string>
     <string name="thread_hide_hidden">پنهان کردن پیام‌های محافظ</string>
+    <string name="thread_mixed_title">پیام به چند نفر در یک گفتگو</string>
+    <string name="thread_mixed_body">این گفتگو پیام‌های جداگانه به %d شماره را با هم نشان می‌دهد. پاسخ در اینجا برای همه ارسال می‌شود.</string>
+    <string name="action_separate">جدا کردن</string>
+    <string name="separate_title">این گفتگو جدا شود؟</string>
+    <string name="separate_body">هر یک از %d شماره گفتگوی خودش را می‌گیرد. هیچ پیامی حذف نمی‌شود.</string>
+    <string name="separate_done">به %d گفتگو جدا شد</string>
+    <string name="separate_failed">همه پیام‌ها جدا نشدند. هیچ پیامی از بین نرفت.</string>
     <string name="notif_role_lost_title">SMS Core دیگر برنامه پیش‌فرض پیامک نیست</string>
     <string name="notif_role_lost_text">پیام‌های جدید اکنون به برنامه دیگری می‌روند. پیام‌های ذخیره‌شده دست‌نخورده می‌مانند. برای پیش‌فرض کردن دوباره SMS Core بزنید.</string>
     <string name="restricted_link">اندروید می‌گوید «دسترسی برنامه رد شد»؟</string>
@@ -361,7 +375,7 @@
     <string name="action_empty_spam">خالی کردن هرزنامه</string>
     <string name="action_delete_forever">حذف برای همیشه</string>
     <string name="spam_info_body2">این پیام‌ها همچنان در گوشی ذخیره‌اند. برای بازگرداندن روی یکی بزنید. برای انتخاب چند مورد نگه دارید، سپس بازگردانید یا حذف کنید.</string>
-    <string name="spam_delete_body">این پیام‌ها به سطل زباله منتقل می‌شوند و تا وقتی سطل زباله را خالی نکنید، قابل بازگرداندن هستند. هیچ چیزی خودکار پاک نمی‌شود.</string>
+    <string name="spam_delete_body">به سطل زباله می‌روند و قابل بازگرداندن هستند.</string>
     <string name="spam_last_backup">آخرین پشتیبان: %1$s</string>
     <string name="spam_no_backup">هنوز پشتیبانی گرفته نشده است.</string>
     <string name="spam_open_backup">اول پشتیبان بگیر</string>
@@ -522,4 +536,25 @@
         <item quantity="one">%d پیام از یک گفتگو</item>
         <item quantity="other">%d پیام از یک گفتگو</item>
     </plurals>
+
+    <!-- به‌روزرسانی درون‌برنامه‌ای با بازار -->
+    <string name="settings_updates">به‌روزرسانی</string>
+    <string name="settings_updates_desc">از برنامه بازار روی همین گوشی پرسیده می‌شود. SMS Core خودش هرگز به اینترنت وصل نمی‌شود؛ دانلود را بازار انجام می‌دهد.</string>
+    <string name="settings_updates_no_bazaar">بازار نصب نیست، پس SMS Core نمی‌تواند به‌روزرسانی را بررسی کند.</string>
+    <string name="settings_update_check">بررسی به‌روزرسانی</string>
+    <string name="settings_update_checking">در حال بررسی…</string>
+    <string name="settings_update_on_start">بررسی هنگام باز کردن برنامه</string>
+    <string name="settings_auto_update">به‌روزرسانی خودکار</string>
+    <string name="settings_auto_update_on">روشن است. بازار نسخه‌های جدید SMS Core را هر روز نصب می‌کند.</string>
+    <string name="settings_auto_update_enable">روشن کردن به‌روزرسانی خودکار در بازار</string>
+    <string name="settings_auto_update_unsupported">به بازار نسخه ۲۶.۲.۰ یا جدیدتر نیاز دارد.</string>
+    <string name="update_title">نسخه جدید SMS Core</string>
+    <string name="update_available_body">نسخه جدیدی در بازار منتشر شده است. الان به‌روزرسانی شود؟ پیام‌ها و تنظیمات شما حفظ می‌شوند.</string>
+    <string name="update_downloaded_body">بازار نسخه جدید را دانلود کرده اما نصب نشده است. الان نصب شود؟ پیام‌ها و تنظیمات شما حفظ می‌شوند.</string>
+    <string name="update_now">به‌روزرسانی</string>
+    <string name="update_install">نصب</string>
+    <string name="update_later">بعداً</string>
+    <string name="update_up_to_date">SMS Core به‌روز است.</string>
+    <string name="update_check_failed">بررسی به‌روزرسانی ممکن نشد. بازار را باز کنید و دوباره امتحان کنید.</string>
+    <string name="update_open_failed">بازار باز نشد. SMS Core را از خود بازار به‌روزرسانی کنید.</string>
 </resources>

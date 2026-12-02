@@ -13,7 +13,7 @@ object PhoneNumbers {
 
     /**
      * V1.4: what may be typed as an SMS recipient. Returns the cleaned address (Latin digits, optional
-     * leading "+", and "*"/"#" for service codes), or null when it is not a number at all, e.g. "hhehd".
+     * leading "+", and "*"/"#" for service codes), or null when it is not a number at all, e.g. "abcde".
      * Spaces, dashes, dots and brackets are ignored; Persian and Arabic digits are accepted.
      */
     fun recipientOrNull(raw: String): String? {

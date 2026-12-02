@@ -47,6 +47,7 @@ import com.smscore.app.ui.screens.TrashScreen
 import com.smscore.app.ui.screens.ScheduledScreen
 import com.smscore.app.ui.screens.StatsScreen
 import com.smscore.app.ui.screens.AuditScreen
+import com.smscore.app.update.UpdateCheckOnStart
 
 sealed class LaunchRequest {
     data class OpenThread(val threadId: Long) : LaunchRequest()
@@ -142,6 +143,8 @@ fun AppRoot(launch: LaunchRequest?, onLaunchHandled: () -> Unit) {
             pillTabs, selected = route.orEmpty(), onSelect = { nav.switchTab(it) },
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 14.dp),
         )
+        // Composed only after the app lock is passed, so the prompt never shows over the lock screen.
+        UpdateCheckOnStart()
     }
 }
 

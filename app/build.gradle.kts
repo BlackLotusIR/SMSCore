@@ -12,8 +12,8 @@ android {
         applicationId = "com.smscore.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 20
-        versionName = "1.5"
+        versionCode = 21
+        versionName = "1.6"
     }
 
     // Test signing key comes from the environment (a GitHub Actions secret in CI), never from the repo.
@@ -73,4 +73,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.navigation:navigation-compose:2.8.5")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // In-app updates through the Bazaar app. Talks to Bazaar over IPC only; adds no permissions.
+    implementation("com.github.cafebazaar:bazaarUpdater:1.2.0")
+
+    testImplementation("junit:junit:4.13.2")
 }

@@ -19,7 +19,18 @@ class TrashRepository(
     private val sms: SmsRepository,
     private val health: Health,
 ) {
-    private data class Raw(val id: Long, val row: AppDatabase.TrashRow)
+    private data class Raw(val id: Long, val row: AppDatabase.TrashRow, val threadId: Long = -1)
+
+    /**
+     * V1.6: called after messages leave these conversations, so their notification (and the launcher
+     * badge that counts it) is refreshed or removed. Deleting an unread message used to leave both.
+     */
+    @Volatile var onConversationsChanged: ((Collection<Long>) -> Unit)? = null
+
+    fun changed(threadIds: Collection<Long>) {
+        val ids = threadIds.filter { it > 0 }.distinct()
+        runCatching { onConversationsChanged?.invoke(ids) }.onFailure { Log.w(TAG, "refresh after delete failed: ${it.javaClass.simpleName}") }
+    }
 
     private fun rawRows(selection: String, args: Array<String>?, origin: String, reasons: Map<Long, String>): List<Raw> {
         val out = ArrayList<Raw>()
@@ -29,7 +40,8 @@ class TrashRepository(
                 val now = System.currentTimeMillis()
                 while (c.moveToNext()) {
                     val id = c.getLong(i(Telephony.Sms._ID))
-                    out += Raw(id, AppDatabase.TrashRow(
+                    val threadId = c.getLong(i(Telephony.Sms.THREAD_ID))
+                    out += Raw(id, threadId = threadId, row = AppDatabase.TrashRow(
                         origin = origin,
                         address = c.getString(i(Telephony.Sms.ADDRESS)) ?: "",
                         body = c.getString(i(Telephony.Sms.BODY)) ?: "",
@@ -57,6 +69,7 @@ class TrashRepository(
             if (sms.deleteSms(r.id)) moved++ else db.removeTrash(listOf(trashId))
         }
         repeat(moved) { health.count("trashed") }
+        if (moved > 0) changed(rows.map { it.threadId })
         return moved
     }
 
@@ -90,12 +103,13 @@ class TrashRepository(
         var moved = 0
         for (id in threadIds) moved += moveThread(id)
         sms.deleteThreads(threadIds)
+        changed(threadIds)
         db.audit("delete_threads", "${threadIds.size} conversation(s) deleted, $moved SMS moved to Trash")
     }
 
     /** Single message delete: SMS go to Trash; MMS are deleted directly. */
     fun deleteMessage(m: Message) {
-        if (m.isMms) sms.deleteMessage(m) else moveSms(listOf(m.id), ORIGIN_CONVERSATION)
+        if (m.isMms) { sms.deleteMessage(m); changed(listOf(m.threadId)) } else moveSms(listOf(m.id), ORIGIN_CONVERSATION)
     }
 
     fun items(): List<AppDatabase.TrashRow> = db.trash()
@@ -151,6 +165,7 @@ class TrashRepository(
         private val PROJECTION = arrayOf(
             Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.TYPE, Telephony.Sms.DATE,
             Telephony.Sms.DATE_SENT, Telephony.Sms.READ, Telephony.Sms.SEEN, Telephony.Sms.STATUS, Telephony.Sms.SUBSCRIPTION_ID,
+            Telephony.Sms.THREAD_ID,
         )
     }
 }

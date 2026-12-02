@@ -35,6 +35,8 @@ data class AppSettings(
     val appLock: Boolean = false,
     /** Lock again after this long in the background: 30, 60, 120 or 300 seconds. */
     val lockAfterSeconds: Int = 30,
+    /** ask Bazaar for a newer version when the app opens (only if Bazaar is installed). */
+    val checkUpdates: Boolean = true,
 )
 
 val LOCK_CHOICES = listOf(30, 60, 120, 300)
@@ -61,6 +63,7 @@ class Prefs(context: Context) {
         groupMms = sp.getBoolean("group_mms", false),
         appLock = sp.getBoolean("app_lock", false),
         lockAfterSeconds = sp.getInt("lock_after_s", 30).takeIf { it in LOCK_CHOICES } ?: 30,
+        checkUpdates = sp.getBoolean("check_updates", true),
     )
 
     @Synchronized
@@ -80,6 +83,7 @@ class Prefs(context: Context) {
             .putBoolean("group_mms", s.groupMms)
             .putBoolean("app_lock", s.appLock)
             .putInt("lock_after_s", s.lockAfterSeconds)
+            .putBoolean("check_updates", s.checkUpdates)
             .apply()
         _settings.value = s
     }

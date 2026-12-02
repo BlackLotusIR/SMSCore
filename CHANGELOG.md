@@ -1,9 +1,26 @@
 # Changelog
 
+## 1.6 (versionCode 21): separate conversations, in-app updates
+
+### Added
+- **In-app updates through Bazaar** (Cafe Bazaar's BazaarUpdater SDK 1.2.0). When the app opens, SMS Core asks the Bazaar app on the phone whether a newer version exists and offers "Update" or "Later". If Bazaar already downloaded the update but could not install it (seen on some Xiaomi phones), the prompt offers "Install" instead. Settings has a new **Updates** card: check now, turn the start-up check off, and turn on Bazaar's daily automatic updates (Bazaar 26.2.0+).
+- SMS Core still has **no INTERNET permission**: it only talks to the Bazaar app on the phone, and Bazaar does the download. Without Bazaar nothing is shown. The start-up check runs at most every 6 hours, and "Later" keeps it quiet for a day.
+
+### Fixed
+- **A new message to a second person no longer joins the first person's conversation.** Sending a new message to one number and then another new message to a different number put both into one conversation with both names, and every later reply went to both. New SMS used a conversation id from Android's `getOrCreateThreadId`, which on the tested Samsung phone returned the same conversation for two different new numbers. SMS Core now lets the SMS store file each sent SMS by its own number, as it already does for received SMS. If the store ever files a new SMS with another number, Diagnostics counts it as `thread_mixed`.
+- **Conversations that were already mixed can be separated.** A one-to-one conversation (no MMS) that holds SMS of several numbers shows a card: "Messages to different people", with **Separate**. Each number then gets its own conversation. Every SMS is copied first and the original is removed only after its copy is saved; messages hidden by Guard stay where they are. If the phone puts two numbers together again, it stops and nothing is lost.
+- **Deleting an unread message now clears its notification and the app-icon badge.** After a delete, the conversation's notification is removed when nothing unread is left (or quietly updated), and the Spam notice goes once Spam is empty.
+- In Persian, Spam, Guard simulation and the rule test showed the reason in English ("Matched rule ..."). Reasons now follow the app language.
+
+### Changed
+- **Back cancels a selection.** With conversations, Spam or Trash items selected, the Back key or gesture now clears the selection, like Samsung Messages, instead of leaving the app with the items still selected.
+- **Selected rows show a check instead of the avatar.** The whole avatar turns into a filled circle with a check mark, like Samsung Messages, instead of a small tick on the picture.
+- **Shorter delete warnings** for conversations, single messages and Spam.
+
 ## 1.5 (versionCode 20): one-line previews, share as SMS
 
 ### Changed
-- **Previews read as one line of text.** In the conversation list, search, Spam, Trash, scheduled messages and Guard simulation, line breaks and repeated spaces become a single space, like Samsung Messages. For example, "Hi / Are you ok ?" shows as "Hi Are you ok ?". An opened conversation still shows every message exactly as received.
+- **Previews read as one line of text.** In the conversation list, search, Spam, Trash, scheduled messages and Guard simulation, line breaks and repeated spaces become a single space, like Samsung Messages. For example, "Line one / line two" shows as "Line one line two". An opened conversation still shows every message exactly as received.
 
 ### Fixed
 - **"Share as SMS" from other apps** now opens SMS Core's New message with the chosen number(s) and the text filled in. You can still add more recipients, change the text, or pick the SIM before sending. Supported forms:
@@ -22,7 +39,7 @@
   - Each recipient's SMS goes into that person's own one-to-one conversation, where replies also arrive.
   - With one recipient, the conversation opens after sending. With several, you return to the list.
 - **A conversation shows its numbers instead of "Unknown"** when the phone does not resolve its recipient list. The numbers are taken from the messages themselves, which also fixes the old "Unknown" thread on your phone.
-- **Recipients must be phone numbers.** Typed text such as "hhehd" is refused, with a message under the field.
+- **Recipients must be phone numbers.** Typed text such as "abcde" is refused, with a message under the field.
   - Accepted: mobile and landline numbers (spaces, dashes and brackets are ignored), Persian digits, a leading "+", short codes, and service codes such as *4444#.
   - Pick names from the contact list.
   - 12 new unit tests.
@@ -74,7 +91,7 @@
 
 ## 1.0 (versionCode 15), first stable release
 
-- Same features and code as 0.9.3, which the owner tested on the release APK ("all is ok"). Only the version and the About line in Settings changed (it no longer says "Lab build").
+- Same features and code as 0.9.3, which the owner tested on the release APK and found no problems. Only the version and the About line in Settings changed (it no longer says "Lab build").
 - The **release APK** (`SMSCore_V1.0-release.apk`: minified, not debuggable, signed with the stable key) is the build to install. The debug APK is still built for troubleshooting.
 - Every build checks that the INTERNET, network-state and storage permissions are absent.
 - Security review: `docs/SECURITY_REVIEW.md`.

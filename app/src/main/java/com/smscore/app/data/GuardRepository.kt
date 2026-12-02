@@ -123,6 +123,7 @@ class GuardRepository(
         val moved = trash.moveSms(ok, TrashRepository.ORIGIN_SPAM, ok.associateWith { wanted.getValue(it).reason })
         val stillThere = sms.smsByIds(ok).keys
         db.release(gone + ok.filter { it !in stillThere })
+        trash.changed(emptyList()) // V1.6: Spam may be empty now, so its notice can go
         repeat(moved) { health.count("spam_deleted") }
         db.audit("spam_delete", "$moved message(s) moved from Spam to Trash by user")
         return moved

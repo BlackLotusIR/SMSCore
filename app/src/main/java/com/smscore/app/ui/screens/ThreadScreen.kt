@@ -128,6 +128,10 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
     var viewing by remember { mutableStateOf<Uri?>(null) }
     var scheduling by remember { mutableStateOf(false) }
     var linkAsk by remember { mutableStateOf<com.smscore.guard.TextLinks.Span?>(null) }
+    // V1.6: a one-to-one conversation that wrongly holds messages of several numbers (see SmsSender).
+    val mixed by live(emptyList<String>(), threadId) { app.sms.mixedNumbers(threadId) }
+    var confirmSeparate by remember { mutableStateOf(false) }
+    var separating by remember { mutableStateOf(false) }
     val scheduled by live(emptyList<com.smscore.app.data.AppDatabase.Scheduled>(), threadId) { app.scheduler.forThread(threadId) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) attachments = (attachments + uri).takeLast(MAX_ATTACHMENTS)
@@ -257,6 +261,15 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
             reverseLayout = true,
             contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
         ) {
+            if (mixed.size > 1) item(key = "mixed") {
+                com.smscore.app.ui.components.InfoCard(
+                    stringResource(R.string.thread_mixed_title),
+                    stringResource(R.string.thread_mixed_body, mixed.size),
+                    warning = true,
+                ) {
+                    TextButton({ confirmSeparate = true }, enabled = !separating) { Text(stringResource(R.string.action_separate)) }
+                }
+            }
             items(scheduled.asReversed(), key = { "sch" + it.id }) { item ->
                 ScheduledCard(
                     item,
@@ -429,6 +442,35 @@ fun ThreadScreen(nav: NavController, threadId: Long) {
                 app.db.setNickname(com.smscore.app.data.ContactsRepository.nicknameKey(namePerson.number), namePerson.number, name)
             }
         }
+    }
+    if (confirmSeparate) {
+        AlertDialog(
+            onDismissRequest = { confirmSeparate = false },
+            title = { Text(stringResource(R.string.separate_title)) },
+            text = { Text(stringResource(R.string.separate_body, mixed.size)) },
+            confirmButton = {
+                TextButton({
+                    confirmSeparate = false
+                    separating = true
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching { app.sms.separateByNumber(threadId, app.db.quarantinedIds()) }.getOrNull()?.also {
+                                app.db.audit("separate_thread", "${it.moved} SMS separated into ${it.conversations} conversations")
+                                if (!it.complete) app.health.error("separate_failed", "moved ${it.moved}")
+                            }
+                        }
+                        separating = false
+                        if (result != null && result.complete) {
+                            Toast.makeText(ctx, ctx.getString(R.string.separate_done, result.conversations), Toast.LENGTH_LONG).show()
+                            nav.popBackStack()
+                        } else {
+                            Toast.makeText(ctx, R.string.separate_failed, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }) { Text(stringResource(R.string.action_separate)) }
+            },
+            dismissButton = { TextButton({ confirmSeparate = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
     }
     if (confirmDeleteThread) {
         AlertDialog(
