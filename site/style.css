@@ -28,3 +28,11 @@ article h2{text-align:left;font-size:22px;margin:32px 0 8px}
 .rtl{direction:rtl;text-align:right}
 .rtl h2{text-align:right}
 .back{display:inline-block;margin-bottom:16px}
+.shots{padding-bottom:24px}
+.shot-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.shot-row figure{margin:0;text-align:center}
+.shot-row img{width:100%;height:auto;border-radius:22px;border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.shot-row figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.shot-row figcaption b{display:block;color:var(--ink)}
+.shots .note{text-align:center;color:var(--mute);font-size:13px;margin:16px 0 0}
+@media (max-width:720px){.shot-row{grid-template-columns:repeat(2,1fr)}}
